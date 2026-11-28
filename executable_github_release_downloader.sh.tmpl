@@ -157,19 +157,19 @@ create_bash_completion() {
     case $tool_name in
         "dra"|"chezmoi"|"caddy"|"sops"|"gopass"|"grype"|"syft"|"trivy"|"godap"|"lazygit"|"yq"|"k0s"|"k0sctl"|"k9s"|"kubestr"|"beans")
             if [ ! -f "${HOME}/.local/share/bash-completion/completions/$tool_name" ]; then
-                command -v $tool_name &>/dev/null && $tool_name completion bash > "${HOME}/.local/share/bash-completion/completions/$tool_name"
+                command -v $tool_name &>/dev/null && $tool_name completion bash > "${HOME}/.local/share/bash-completion/completions/$tool_name" && \
                 echo -e "${GREEN}Bash completion for $tool_name installed successfully${NC}"
             fi
             ;;
         "bat")
             if [ ! -f "${HOME}/.local/share/bash-completion/completions/$tool_name" ]; then
-                command -v $tool_name &>/dev/null && $tool_name --completion bash > "${HOME}/.local/share/bash-completion/completions/$tool_name"
+                command -v $tool_name &>/dev/null && $tool_name --completion bash > "${HOME}/.local/share/bash-completion/completions/$tool_name" && \
                 echo -e "${GREEN}Bash completion for $tool_name installed successfully${NC}"
             fi
             ;;
         "starship")
             if [ ! -f "${HOME}/.local/share/bash-completion/completions/$tool_name" ]; then
-                command -v $tool_name &>/dev/null && $tool_name completions bash > "${HOME}/.local/share/bash-completion/completions/$tool_name"
+                command -v $tool_name &>/dev/null && $tool_name completions bash > "${HOME}/.local/share/bash-completion/completions/$tool_name" && \
                 echo -e "${GREEN}Bash completion for $tool_name installed successfully${NC}"
             fi
             ;;
