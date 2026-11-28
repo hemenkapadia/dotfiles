@@ -155,7 +155,7 @@ download_github_binary() {
 create_bash_completion() {
     local tool_name="$1"
     case $tool_name in
-        "dra"|"chezmoi"|"caddy"|"sops"|"gopass"|"grype"|"syft"|"trivy"|"godap"|"lazygit"|"yq"|"k0s"|"k0sctl"|"k9s"|"kubestr")
+        "dra"|"chezmoi"|"caddy"|"sops"|"gopass"|"grype"|"syft"|"trivy"|"godap"|"lazygit"|"yq"|"k0s"|"k0sctl"|"k9s"|"kubestr"|"beans")
             if [ ! -f "${HOME}/.local/share/bash-completion/completions/$tool_name" ]; then
                 command -v $tool_name &>/dev/null && $tool_name completion bash > "${HOME}/.local/share/bash-completion/completions/$tool_name"
                 echo -e "${GREEN}Bash completion for $tool_name installed successfully${NC}"
@@ -252,6 +252,7 @@ main() {
         "jesseduffield/lazygit lazygit_{tag}_linux_x86_64.tar.gz lazygit_{tag}_linux_arm64.tar.gz lazygit v0.66.1"
         "jesseduffield/lazydocker lazydocker_{tag}_Linux_x86_64.tar.gz lazydocker_{tag}_Linux_arm64.tar.gz lazydocker v0.25.2"
         "isacikgoz/gitbatch gitbatch_{tag}_linux_amd64.tar.gz gitbatch_{tag}_linux_arm64.tar.gz gitbatch v0.6.1"
+        "hmans/beans beans_Linux_x86_64.tar.gz beans_Linux_arm64.tar.gz beans v0.4.2"
         # JSON/YAML/Data Tools
         "antonmedv/fx fx_linux_amd64 fx_linux_arm64 fx 40.0.0"
         "PaulJuliusMartinez/jless jless-v{tag}-x86_64-unknown-linux-gnu.zip jless-v{tag}-arm64-unknown-linux-gnu.zip jless v0.9.0"
