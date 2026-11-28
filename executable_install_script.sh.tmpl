@@ -172,6 +172,7 @@ options=(
   "ide000"  "vim" off
   "ide001"  "Visual Studio Code" off
   "ide002"  "Claude Code" off
+  "ide002a" "Claude Code Desktop" off
   "ide003"  "ChatGPT Desktop" off
   "ide004"  "Google Antigravity Desktop" off
   "ide005"  "Google Antigravity CLI" off
@@ -1278,6 +1279,16 @@ for choice in $choices; do
       echo "Claude Code installation completed."
       echo ""
       ;;
+    ide002a)
+        echo ""
+        echo "Installing Claude Code Desktop...."
+        sudo curl -fsSLo /usr/share/keyrings/claude-desktop-archive-keyring.asc https://downloads.claude.ai/claude-desktop/key.asc
+        echo "deb [arch=amd64,arm64 signed-by=/usr/share/keyrings/claude-desktop-archive-keyring.asc] https://downloads.claude.ai/claude-desktop/apt/stable stable main" | sudo tee /etc/apt/sources.list.d/claude-desktop.list
+        sudo apt update
+        sudo apt install claude-desktop -y
+        echo "Claude Code Desktop installation completed."
+        echo ""
+        ;;
     ide003)
       echo ""
       echo "Installing GhatGPT Desktop...."
