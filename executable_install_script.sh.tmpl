@@ -228,6 +228,7 @@ options=(
   "------"  "----- Audio Video Stuff  -----" off
   "------"  "------------------------------" off
   "med000"  "Spotify Client" off
+  "med001"  "EasyTag - Media File Tag Management" off
   "med010"  "VLC Media Player" off
   "med020"  "Simple Screen Recorder" off
   "med021"  "Peek - Screen to Gif Recorder(see gifcap)" off
@@ -1852,6 +1853,14 @@ EOF
       echo "deb [arch=amd64 signed-by=/usr/share/keyrings/spotify-keyring.asc] https://repository.spotify.com stable non-free" | sudo tee /etc/apt/sources.list.d/spotify.list
       sudo apt-get update && sudo apt-get install spotify-client
       echo "Spotify Client installation completed."
+      echo ""
+      ;;
+    med001)
+      echo ""
+      echo "Installing EasyTag...."
+      sudo apt-get update
+      sudo apt install -y easytag 
+      echo "EasyTag Installation completed."
       echo ""
       ;;
     med010)
