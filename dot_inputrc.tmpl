@@ -1,0 +1,9 @@
+set editing-mode vi
+
+$if mode=vi
+    set keymap vi-command
+    "j": backward-char
+    "k": next-history
+    "l": previous-history
+    ";": forward-char
+$endif
