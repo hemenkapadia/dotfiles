@@ -166,6 +166,7 @@ options=(
   "bas150"  "Kubernetes Tools" off
   "bas160"  "Ollama" off
   "bas161"  "Llama.cpp" off
+  "bas162"  "MCPProxy" off
   "------"  "------------------------------" off
   "------"  "-----         IDE        -----" off
   "------"  "------------------------------" off
@@ -1252,6 +1253,15 @@ for choice in $choices; do
       echo "Installing Llama.cpp"
       curl -LsSf https://llama.app/install.sh | sh
       echo ""
+      ;;
+    bas162)
+      echo ""
+      echo "Installing MCPProxy"
+      curl -fsSL https://apt.mcpproxy.app/mcpproxy.gpg | sudo tee /etc/apt/keyrings/mcpproxy.gpg > /dev/null
+      echo "deb [arch=amd64 signed-by=/etc/apt/keyrings/mcpproxy.gpg] https://apt.mcpproxy.app stable main" | sudo tee /etc/apt/sources.list.d/mcpproxy.list > /dev/null
+      sudo apt update
+      sudo apt install mcpproxy
+      echo "MCPProxy installed successfully"
       ;;
     ide000)
       echo ""
