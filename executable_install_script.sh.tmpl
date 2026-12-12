@@ -453,6 +453,9 @@ WantedBy=graphical-session.target
 EOF
       systemctl --user daemon-reload
       systemctl --user enable ydotoold.service
+      if ! grep -q "export YDOTOOL_SOCKET" ~/.bashrc; then
+        echo 'export YDOTOOL_SOCKET="$XDG_RUNTIME_DIR/.ydotool_socket"' >> ~/.bashrc
+      fi
       echo "ydotoold service installation completed."
       ;;
     bas000)
