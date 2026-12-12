@@ -34,7 +34,10 @@ set term=xterm-256color
 {{ else }}
 set term=alacritty
 {{- end }}
+packadd chezmoi.vim
 syntax on
+let g:chezmoi#use_tmp_buffer = 1
+filetype plugin indent on
 syntax enable
 set termguicolors
 set background=dark
