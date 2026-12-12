@@ -1064,7 +1064,7 @@ EOF
       mv ~/Desktop/*.desktop ~/.local/share/applications
       echo "Free File Sync Installation completed."
       ;;
-     bas150) # Installing Kubernetes Tools
+     bas150)
       # Show k8s tool dialog
       kcmd=(dialog --separate-output --checklist "Select k8s tools to install:" 22 76 16)
       koptions=(
@@ -1742,7 +1742,7 @@ EOF
       echo "Obsidian installation completed."
       echo ""
       ;;
-    prd005) # Installing Handy
+    prd005)
       echo ""
       echo "Installing Handy - Speech to Text transcription...."
       mkdir -p /tmp/handy
@@ -1913,7 +1913,7 @@ EOF
       echo ""
       echo "Installing EasyTag...."
       sudo apt-get update
-      sudo apt install -y easytag 
+      sudo apt install -y easytag
       echo "EasyTag Installation completed."
       echo ""
       ;;
@@ -2036,4 +2036,4 @@ fi
 clear
 
 # Vim Modline for Shell Script
-# vim: ft=sh ts=4 sw=4 et
+# vim: ft=sh ts=2 sw=2 et
