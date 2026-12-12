@@ -113,6 +113,7 @@ options=(
   "sys017"  "Twingate VPN" off
   "sys020"  "Video4Linux Utils and GUVCViewer - Webcam Manager" off
   "sys021"  "Nvidia GPU Tools - nvtop" off
+  "sys022"  "ydotool and ydotoold - for Handy and OpenWhispr" off
   "------"  "------------------------------" off
   "------"  "-----   Base Utilities   -----" off
   "------"  "------------------------------" off
@@ -211,6 +212,7 @@ options=(
   "prd003"  ">> Draw.io - charting software" off
   "prd004"  ">> Obsidian - Personal Knowledge Management" off
   "prd005"  ">> Handy - Speech to Text transcription" off
+  "prd006"  ">> OpenWhispr - Speech to Text transcription" off
   "prd050"  ">> Mailspring" off
   "prd051"  ">> Minetime" off
   "prd052"  ">>v Slack" off
@@ -423,6 +425,35 @@ for choice in $choices; do
       sudo apt install -y nvtop
       echo "nvtop installation completed"
       echo ""
+      ;;
+    sys022)
+      echo ""
+      echo "Installing ydotool and ydotoold...."
+      curl -sSfL https://github.com/ReimuNotMoe/ydotool/releases/download/v1.0.4/ydotool-release-ubuntu-latest -o "$HOME/.local/bin/ydotool"
+      curl -sSfL https://github.com/ReimuNotMoe/ydotool/releases/download/v1.0.4/ydotoold-release-ubuntu-latest -o "$HOME/.local/bin/ydotoold"
+      chmod u+x "$HOME/.local/bin/ydotool" "$HOME/.local/bin/ydotoold"
+      echo 'KERNEL=="uinput", GROUP:="input", MODE:="0660", OPTIONS+="static_node=uinput"' | sudo tee /etc/udev/rules.d/99-ydotool.rules
+      sudo udevadm control --reload-rules && sudo udevadm trigger
+      # create ydotoold systemd service
+      mkdir -p ~/.config/systemd/user
+      cat << 'EOF' > ~/.config/systemd/user/ydotoold.service
+[Unit]
+Description=ydotool user daemon
+After=graphical-session.target
+PartOf=graphical-session.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/ydotoold --socket-path=%t/.ydotool_socket --socket-perm=0600
+Restart=on-failure
+RestartSec=1
+
+[Install]
+WantedBy=graphical-session.target
+EOF
+      systemctl --user daemon-reload
+      systemctl --user enable ydotoold.service
+      echo "ydotoold service installation completed."
       ;;
     bas000)
       echo ""
@@ -1728,7 +1759,20 @@ EOF
       echo "Handy installation completed."
       echo ""
       ;;
-    prd050) # Installing Mailspring
+    prd006)
+      echo "Installing OpenWhispr- Speech to Text transcription...."
+      mkdir -p /tmp/openwhispr
+      pushd /tmp/openwhispr
+      download_url="$(curl -s https://api.github.com/repos/OpenWhispr/openwhispr/releases/latest | grep -o -E -i -m 1 "https://.+?/OpenWhispr_.+?-linux-amd64.deb")"
+      curl -L "${download_url}" --output openwhispr.deb
+      sudo apt install -y ./openwhispr.deb
+      popd
+      unset download_url
+      rm -rf /tmp/openwhispr
+      echo "OpenWhispr installation completed."
+      echo ""
+      ;;
+    prd050)
       echo ""
       echo "Installing Mailspring...."
       mkdir -p /tmp/mailspring
