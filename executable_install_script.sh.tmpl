@@ -1766,7 +1766,7 @@ EOF
       echo "Installing OpenWhispr- Speech to Text transcription...."
       mkdir -p /tmp/openwhispr
       pushd /tmp/openwhispr
-      download_url="$(curl -s https://api.github.com/repos/OpenWhispr/openwhispr/releases/latest | grep -o -E -i -m 1 "https://.+?/OpenWhispr_.+?-linux-amd64.deb")"
+      download_url="$(curl -s https://api.github.com/repos/OpenWhispr/openwhispr/releases/latest | grep -o -E -i -m 1 "https://.+?/OpenWhispr-.+?-linux-amd64.deb")"
       curl -L "${download_url}" --output openwhispr.deb
       sudo apt install -y ./openwhispr.deb
       popd
