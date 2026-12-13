@@ -432,7 +432,8 @@ for choice in $choices; do
       curl -sSfL https://github.com/ReimuNotMoe/ydotool/releases/download/v1.0.4/ydotool-release-ubuntu-latest -o "$HOME/.local/bin/ydotool"
       curl -sSfL https://github.com/ReimuNotMoe/ydotool/releases/download/v1.0.4/ydotoold-release-ubuntu-latest -o "$HOME/.local/bin/ydotoold"
       chmod u+x "$HOME/.local/bin/ydotool" "$HOME/.local/bin/ydotoold"
-      echo 'KERNEL=="uinput", GROUP:="input", MODE:="0660", OPTIONS+="static_node=uinput"' | sudo tee /etc/udev/rules.d/99-ydotool.rules
+      echo 'KERNEL=="uinput", GROUP:="input", MODE:="0660", OPTIONS+="static_node=uinput"' | sudo tee /etc/udev/rules.d/99-uinput.rules
+			sudo usermod -aG input $USER
       sudo udevadm control --reload-rules && sudo udevadm trigger
       # create ydotoold systemd service
       mkdir -p ~/.config/systemd/user
@@ -444,7 +445,7 @@ PartOf=graphical-session.target
 
 [Service]
 Type=simple
-ExecStart=/usr/bin/ydotoold --socket-path=%t/.ydotool_socket --socket-perm=0600
+ExecStart=%h/.local/bin/ydotoold --socket-path=%t/.ydotool_socket --socket-perm=0600 --socket-own=%U:%G
 Restart=on-failure
 RestartSec=1
 
@@ -457,6 +458,36 @@ EOF
         echo 'export YDOTOOL_SOCKET="$XDG_RUNTIME_DIR/.ydotool_socket"' >> ~/.bashrc
       fi
       echo "ydotoold service installation completed."
+      echo "Installing dummy ydotool and ydotoold apt packages to prevent open-whispr deb file from installing it"
+      sudo apt install -y equivs
+      sudo apt update && sudo apt install -y equivs
+
+			# Create dummy ydotool package
+			cat <<EOF > ydotool-dummy
+Section: misc
+Priority: optional
+Standards-Version: 3.9.2
+Package: ydotool
+Version: 99:1.0.4-dummy
+Maintainer: Local Admin <root@localhost>
+Description: Dummy package for manually installed ydotool
+EOF
+			equivs-build ydotool-dummy
+
+			# Create dummy ydotoold package
+			cat <<EOF > ydotoold-dummy
+Section: misc
+Priority: optional
+Standards-Version: 3.9.2
+Package: ydotoold
+Version: 99:1.0.4-dummy
+Maintainer: Local Admin <root@localhost>
+Description: Dummy package for manually installed ydotoold
+EOF
+			equivs-build ydotoold-dummy
+      # Install both dummy packages
+      sudo apt install ./ydotool_1.0.4-dummy_all.deb ./ydotoold_1.0.4-dummy_all.deb
+      echo "Dummy ydotool and ydotoold apt packages are installed"
       ;;
     bas000)
       echo ""
