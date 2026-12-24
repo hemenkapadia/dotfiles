@@ -179,7 +179,12 @@ create_bash_completion() {
                 echo -e "${GREEN}Bash completion for $tool_name installed successfully${NC}"
             fi
             ;;
-
+        "zellij")
+            if [ ! -f "${HOME}/.local/share/bash-completion/completions/$tool_name" ]; then
+                command -v $tool_name &>/dev/null && $tool_name setup --generate-completion bash > "${HOME}/.local/share/bash-completion/completions/$tool_name" && \
+                echo -e "${GREEN}Bash completion for $tool_name installed successfully${NC}"
+            fi
+            ;;
     esac
 }
 
