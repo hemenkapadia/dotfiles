@@ -4,89 +4,77 @@
 # Check sudo on all profiles except work-server as we do not have the sudo password there
 # If credentials not already cached, ask for password and cache credentials.
 # If already cached, increase sudo timeout by 5 min
-sudo -v || { echo 'Sudo access needed to execute this script'; exit 1; }
+sudo -v || { 
+	echo 'Sudo access needed to execute this script'
+	exit 1
+}
 {{ end }}
 
 # Check if dialog is installed. If not, install it.
 dialog -v || sudo apt install -y dialog
 
 # First ask to update all keys from ubuntu keyserver
-dialog --title "Update Keys" \
-  --yesno "Do you want to update apt keys ?" 8 45
-if [[ "$?" -eq 0 ]]; then
+if dialog --title "Update Keys" --yesno "Do you want to update apt keys ?" 8 45; then
   clear
   echo " >>> Updating apt keys ...."
   sudo apt-key adv --refresh-keys --keyserver keyserver.ubuntu.com
-  read -s -p 'Press Enter to continue ..'
+  read -rsp 'Press Enter to continue ..'
 fi
 
 # Check if update is needed
-dialog --title "Update" \
-  --yesno "Do you want to run apt-get update ?" 8 45
-if [[ "$?" -eq 0 ]]; then
+if dialog --title "Update" --yesno "Do you want to run apt-get update ?" 8 45; then
   clear
   echo " >>> Updating apt list ...."
   sudo apt-get update
-  read -s -p 'Press Enter to continue ..'
+  read -rsp 'Press Enter to continue ..'
 fi
 
 # Install Base dependencies. These should be absolute base, console only dependencies.
-dialog --title "Install Base dependencies" \
-  --yesno "Do you want to install base dependencies (recommended) ?" 8 55
-if [[ "$?" -eq 0 ]]; then
-  # Install base dependencies
+if dialog --title "Install Base dependencies" --yesno "Do you want to install base dependencies (recommended) ?" 8 55; then
   clear
   echo ">>> Installing base dependencies ...."
   sudo apt install tree wget curl htop unzip net-tools vim jq pv \
-                   openssl gnupg-agent apt-transport-https ca-certificates \
-                   software-properties-common make build-essential lsb-release \
-                   bash-completion
-  read -s -p 'Press Enter to continue ..'
+    openssl gnupg-agent apt-transport-https ca-certificates \
+    software-properties-common make build-essential lsb-release \
+    bash-completion
+  read -rsp 'Press Enter to continue ..'
 fi
 
 # Setup bash completion directory
 mkdir -p "${HOME}/.local/share/bash-completion/completions"
 
 # Install Python 3 dependencies
-dialog --title "Install Python3 dependencies" \
-  --yesno "Do you want to install Python3 (recommended) ?" 8 55
-if [[ "$?" -eq 0 ]]; then
-  # Install Python 3 dependencies
+if dialog --title "Install Python3 dependencies" --yesno "Do you want to install Python3 (recommended) ?" 8 55; then
   clear
   echo ">>> Installing Python 3 dependencies ...."
   sudo apt install python3-full python3-venv pipx direnv
   echo "Installing uv...."
   pipx install uv
-  command -v uv &>/dev/null && uv generate-shell-completion bash > "${HOME}/.local/share/bash-completion/completions/uv"
+  command -v uv &>/dev/null && uv generate-shell-completion bash >"${HOME}/.local/share/bash-completion/completions/uv"
   echo "uv installation completed."
-  read -s -p 'Press Enter to continue ..'
+  read -rsp 'Press Enter to continue ..'
 fi
 
 # Install Extended dependencies
-dialog --title "Install Extended dependencies" \
-  --yesno "Do you want to install extended dependencies (recommended) ?" 8 55
-if [[ "$?" -eq 0 ]]; then
-  # Install extended dependencies
+if dialog --title "Install Extended dependencies" --yesno "Do you want to install extended dependencies (recommended) ?" 8 55; then
   clear
   echo ">>> Installing extended dependencies ...."
   sudo apt install xdotool libcanberra-gtk0 libcanberra-gtk-module \
-                   ttyrec ttygif \
-                   unixodbc unixodbc-dev libmagic-dev \
-                   shellcheck snapd wmctrl \
-                   libssl-dev zlib1g-dev libbz2-dev libreadline-dev libsqlite3-dev llvm \
-                   libncursesw5-dev xz-utils tk-dev libxml2-dev libxmlsec1-dev libffi-dev liblzma-dev \
-                   python3-gpg libfuse2 gnome-control-center gnome-remote-desktop
-  read -s -p 'Press Enter to continue ..'
+    ttyrec ttygif \
+    unixodbc unixodbc-dev libmagic-dev \
+    shellcheck snapd wmctrl \
+    libssl-dev zlib1g-dev libbz2-dev libreadline-dev libsqlite3-dev llvm \
+    libncursesw5-dev xz-utils tk-dev libxml2-dev libxmlsec1-dev libffi-dev liblzma-dev \
+    python3-gpg libfuse2 gnome-control-center gnome-remote-desktop
+  read -rsp 'Press Enter to continue ..'
 fi
 
 # Check if upgrade is needed
-dialog --title "Upgrade" \
-  --yesno "Do you want to run apt-get upgrade ?" 8 55
-if [[ "$?" -eq 0 ]]; then
+if dialog --title "Upgrade" --yesno "Do you want to run apt-get upgrade ?" 8 55; then
   clear
   echo ">>> Upgrading system ...."
   sudo apt-get upgrade -y
-  read -s -p 'Press Enter to continue ..'
+  read -rsp 'Press Enter to continue ..'
 fi
 
 # Make $HOME/.local/bin directory if it does not exist
@@ -95,150 +83,150 @@ mkdir -p "${HOME}/.local/bin"
 # Offer list of applications to select for installation
 cmd=(dialog --separate-output --checklist "Please Select Software you want to install:" 22 76 16)
 options=(
-  "------"  "------------------------------" off
-  "------"  "-----  System Utilities  -----" off
-  "------"  "------------------------------" off
-  "sys000"  "hid_apple patch for magic keyboard" off
-  "sys001"  "HDD and NVMe health check tools" off
-  "sys002"  "Blueman: Bluetooth Device Manager" off
-  "sys005"  "Touchpad Indicator" off
-  "sys006"  "Solaar - Logitech Unifying Device Manager" off
-  "sys007"  "XPPen G430S Driver" off
-  "sys008"  "Xournal++ - Handwritten notes app" off
-  "sys010"  "Printer Driver - Canon MX490" off
-  "sys011"  "Scanner Driver - Canon MX490" off
-  "sys012"  "Xsane Scanning ssoftware" off
-  "sys015"  "VPN and Gnome Network Manager" off
-  "sys016"  "Tailscale VPN" off
-  "sys017"  "Twingate VPN" off
-  "sys020"  "Video4Linux Utils and GUVCViewer - Webcam Manager" off
-  "sys021"  "Nvidia GPU Tools - nvtop" off
-  "sys022"  "ydotool and ydotoold - for Handy and OpenWhispr" off
-  "------"  "------------------------------" off
-  "------"  "-----   Base Utilities   -----" off
-  "------"  "------------------------------" off
-  "bas000"  "Ubuntu Restricted Extras" off
-  "bas010"  "Adapta theme" off
-  "bas011"  "Icon themes" off
-  "bas012"  "Ubuntu Wallpapers and Source Code fonts" off
-  "bas020"  "AppImage Launcher" off
-  "bas021"  "Alacritty" off
-  "bas027"  "Firefox" off
-  "bas028"  "Google Chrome" off
-  "bas029"  "Gnome Tweaks, Shell Extensions" off
-  "bas030"  "Gnome Clocks" off
-  "bas031"  "Gnome Calendar" off
-  "bas099"  "dra - Download Release Assets from Github" off
-  "bas100"  "Git" off
+  "------" "------------------------------" off
+  "------" "-----  System Utilities  -----" off
+  "------" "------------------------------" off
+  "sys000" "hid_apple patch for magic keyboard" off
+  "sys001" "HDD and NVMe health check tools" off
+  "sys002" "Blueman: Bluetooth Device Manager" off
+  "sys005" "Touchpad Indicator" off
+  "sys006" "Solaar - Logitech Unifying Device Manager" off
+  "sys007" "XPPen G430S Driver" off
+  "sys008" "Xournal++ - Handwritten notes app" off
+  "sys010" "Printer Driver - Canon MX490" off
+  "sys011" "Scanner Driver - Canon MX490" off
+  "sys012" "Xsane Scanning ssoftware" off
+  "sys015" "VPN and Gnome Network Manager" off
+  "sys016" "Tailscale VPN" off
+  "sys017" "Twingate VPN" off
+  "sys020" "Video4Linux Utils and GUVCViewer - Webcam Manager" off
+  "sys021" "Nvidia GPU Tools - nvtop" off
+  "sys022" "ydotool and ydotoold - for Handy and OpenWhispr" off
+  "------" "------------------------------" off
+  "------" "-----   Base Utilities   -----" off
+  "------" "------------------------------" off
+  "bas000" "Ubuntu Restricted Extras" off
+  "bas010" "Adapta theme" off
+  "bas011" "Icon themes" off
+  "bas012" "Ubuntu Wallpapers and Source Code fonts" off
+  "bas020" "AppImage Launcher" off
+  "bas021" "Alacritty" off
+  "bas027" "Firefox" off
+  "bas028" "Google Chrome" off
+  "bas029" "Gnome Tweaks, Shell Extensions" off
+  "bas030" "Gnome Clocks" off
+  "bas031" "Gnome Calendar" off
+  "bas099" "dra - Download Release Assets from Github" off
+  "bas100" "Git" off
   "bas100a" "GitHub CLI" off
-  "bas101"  ">> Gitbatch" off
-  "bas102"  "Tig" off
-  "bas103"  ">> Lazygit" off
-  "bas105"  "Git SSH keys" off
-  "bas106"  "Authy 2FA Authenticator" off
-  "bas110"  ">> dotdrop" off
-  "bas115"  "Tmux, powerline" off
-  "bas120"  "VirtualBox" off
-  "bas121"  "Vagrant" off
-  "bas122"  "Container Tools - Skopeo" off
-  "bas123"  "Container Tools - buildah" off
-  "bas124"  "Container Tools - Podman" off
-  "bas130"  "Docker CE" off
-  "bas131"  "Docker Compose" off
+  "bas101" ">> Gitbatch" off
+  "bas102" "Tig" off
+  "bas103" ">> Lazygit" off
+  "bas105" "Git SSH keys" off
+  "bas106" "Authy 2FA Authenticator" off
+  "bas110" ">> dotdrop" off
+  "bas115" "Tmux, powerline" off
+  "bas120" "VirtualBox" off
+  "bas121" "Vagrant" off
+  "bas122" "Container Tools - Skopeo" off
+  "bas123" "Container Tools - buildah" off
+  "bas124" "Container Tools - Podman" off
+  "bas130" "Docker CE" off
+  "bas131" "Docker Compose" off
   "bas131a" "Docker Scout" off
   "bas131b" "Trivy" off
   "bas131c" "Grype" off
   "bas131d" "Syft" off
-  "bas132"  ">> Lazydocker" off
-  "bas133"  ">> Dive - docker image analyser" off
-  "bas134"  "Ansible" off
-  "bas135"  "Google Cloud SDK" off
-  "bas136"  "AWS CLI SDK" off
-  "bas137"  "Azure CLI SDK" off
-  "bas138"  ">> Terraform" off
-  "bas139"  ">> Packer" off
-  "bas140"  ">> s3cmd" off
-  "bas141"  "Dropbox" off
-  "bas142"  "VeraCrypt" off
-  "bas143"  "KeepassXC" off
-  "bas144"  "Rclone" off
-  "bas145"  "Cryptomator" off
-  "bas146"  "Free File Sync" off
-  "bas150"  "Kubernetes Tools" off
-  "bas160"  "Ollama" off
-  "bas161"  "Llama.cpp" off
-  "bas162"  "MCPProxy" off
-  "------"  "------------------------------" off
-  "------"  "-----         IDE        -----" off
-  "------"  "------------------------------" off
-  "ide000"  "vim" off
-  "ide001"  "Visual Studio Code" off
-  "ide002"  "Claude Code" off
+  "bas132" ">> Lazydocker" off
+  "bas133" ">> Dive - docker image analyser" off
+  "bas134" "Ansible" off
+  "bas135" "Google Cloud SDK" off
+  "bas136" "AWS CLI SDK" off
+  "bas137" "Azure CLI SDK" off
+  "bas138" ">> Terraform" off
+  "bas139" ">> Packer" off
+  "bas140" ">> s3cmd" off
+  "bas141" "Dropbox" off
+  "bas142" "VeraCrypt" off
+  "bas143" "KeepassXC" off
+  "bas144" "Rclone" off
+  "bas145" "Cryptomator" off
+  "bas146" "Free File Sync" off
+  "bas150" "Kubernetes Tools" off
+  "bas160" "Ollama" off
+  "bas161" "Llama.cpp" off
+  "bas162" "MCPProxy" off
+  "------" "------------------------------" off
+  "------" "-----         IDE        -----" off
+  "------" "------------------------------" off
+  "ide000" "vim" off
+  "ide001" "Visual Studio Code" off
+  "ide002" "Claude Code" off
   "ide002a" "Claude Code Desktop" off
-  "ide003"  "ChatGPT Desktop" off
-  "ide004"  "Google Antigravity Desktop" off
-  "ide005"  "Google Antigravity CLI" off
-  "ide006"  "Google Antigravity IDE" off
-  "ide007"  "Zed Editor" off
-  "ide009"  "Cursor" off
-  "ide010"  "Jetbrains Toolbox" off
-  "------"  "------------------------------" off
-  "------"  "----- Development Stuff  -----" off
-  "------"  "------------------------------" off
-  "dev000"  "Miniconda" off
-  "dev030"  "NodeJS LTS using n-install" off
-  "dev031"  "YARN" off
-  "dev040"  "pyenv" off
-  "dev041"  "Pipenv and Pipes" off
-  "dev042"  "uv - Python package manager" off
-  "dev050"  "OpenJDK 8" off
-  "dev051"  "OpenJDK 11" off
-  "dev060"  "Go language" off
-  "dev080"  "Rust+Cargo" off
-  "dev100"  "dbeaver Community - Databse Tool" off
-  "dev110"  "SQLLite DB Browser" off
-  "dev120"  "Clickhouse" off
-  "dev130"  "Apache Directory Studio" off
-  "dev140"  ">> Ran - Static Http server" off
-  "dev141"  "cfssl tools" off
-  "dev142"  ">> Insomnia REST client" off
-  "dev143"  "Android Tools - adb and fastboot" off
-  "------"  "------------------------------" off
-  "------"  "----- Productivity Stuff -----" off
-  "------"  "------------------------------" off
-  "prd000"  "mdbook" off
-  "prd001"  ">> Joplin - Notes taking application" off
-  "prd002"  ">> Logseq - Personal Knowledge Management" off
-  "prd003"  ">> Draw.io - charting software" off
-  "prd004"  ">> Obsidian - Personal Knowledge Management" off
-  "prd005"  ">> Handy - Speech to Text transcription" off
-  "prd006"  ">> OpenWhispr - Speech to Text transcription" off
-  "prd050"  ">> Mailspring" off
-  "prd051"  ">> Minetime" off
-  "prd052"  ">>v Slack" off
-  "prd060"  ">>v Zoom Meetings App" off
-  "prd061"  ">> Microsoft Teams" off
-  "prd070"  "Libreoffice" off
-  "prd080"  ">> PDFsam basic" off
-  "------"  "------------------------------" off
-  "------"  "-------- Image Stuff  --------" off
-  "------"  "------------------------------" off
-  "img000"  "Gnome Paint" off
-  "img001"  "mtPaint" off
-  "img010"  "Gnome Screenshot" off
-  "img011"  "Flameshot Screenshot" off
-  "------"  "------------------------------" off
-  "------"  "----- Audio Video Stuff  -----" off
-  "------"  "------------------------------" off
-  "med000"  "Spotify Client" off
-  "med001"  "EasyTag - Media File Tag Management" off
-  "med010"  "VLC Media Player" off
-  "med020"  "Simple Screen Recorder" off
-  "med021"  "Peek - Screen to Gif Recorder(see gifcap)" off
-  "med022"  "Video Download Helper Companion App" off
-  "med030"  "Open Boradcast Studio" off
-  "med040"  "Lightworks Video Studio" off
-  "med050"  "Shotcut Video Editor" off
+  "ide003" "ChatGPT Desktop" off
+  "ide004" "Google Antigravity Desktop" off
+  "ide005" "Google Antigravity CLI" off
+  "ide006" "Google Antigravity IDE" off
+  "ide007" "Zed Editor" off
+  "ide009" "Cursor" off
+  "ide010" "Jetbrains Toolbox" off
+  "------" "------------------------------" off
+  "------" "----- Development Stuff  -----" off
+  "------" "------------------------------" off
+  "dev000" "Miniconda" off
+  "dev030" "NodeJS LTS using n-install" off
+  "dev031" "YARN" off
+  "dev040" "pyenv" off
+  "dev041" "Pipenv and Pipes" off
+  "dev042" "uv - Python package manager" off
+  "dev050" "OpenJDK 8" off
+  "dev051" "OpenJDK 11" off
+  "dev060" "Go language" off
+  "dev080" "Rust+Cargo" off
+  "dev100" "dbeaver Community - Databse Tool" off
+  "dev110" "SQLLite DB Browser" off
+  "dev120" "Clickhouse" off
+  "dev130" "Apache Directory Studio" off
+  "dev140" ">> Ran - Static Http server" off
+  "dev141" "cfssl tools" off
+  "dev142" ">> Insomnia REST client" off
+  "dev143" "Android Tools - adb and fastboot" off
+  "------" "------------------------------" off
+  "------" "----- Productivity Stuff -----" off
+  "------" "------------------------------" off
+  "prd000" "mdbook" off
+  "prd001" ">> Joplin - Notes taking application" off
+  "prd002" ">> Logseq - Personal Knowledge Management" off
+  "prd003" ">> Draw.io - charting software" off
+  "prd004" ">> Obsidian - Personal Knowledge Management" off
+  "prd005" ">> Handy - Speech to Text transcription" off
+  "prd006" ">> OpenWhispr - Speech to Text transcription" off
+  "prd050" ">> Mailspring" off
+  "prd051" ">> Minetime" off
+  "prd052" ">>v Slack" off
+  "prd060" ">>v Zoom Meetings App" off
+  "prd061" ">> Microsoft Teams" off
+  "prd070" "Libreoffice" off
+  "prd080" ">> PDFsam basic" off
+  "------" "------------------------------" off
+  "------" "-------- Image Stuff  --------" off
+  "------" "------------------------------" off
+  "img000" "Gnome Paint" off
+  "img001" "mtPaint" off
+  "img010" "Gnome Screenshot" off
+  "img011" "Flameshot Screenshot" off
+  "------" "------------------------------" off
+  "------" "----- Audio Video Stuff  -----" off
+  "------" "------------------------------" off
+  "med000" "Spotify Client" off
+  "med001" "EasyTag - Media File Tag Management" off
+  "med010" "VLC Media Player" off
+  "med020" "Simple Screen Recorder" off
+  "med021" "Peek - Screen to Gif Recorder(see gifcap)" off
+  "med022" "Video Download Helper Companion App" off
+  "med030" "Open Boradcast Studio" off
+  "med040" "Lightworks Video Studio" off
+  "med050" "Shotcut Video Editor" off
 )
 choices=$("${cmd[@]}" "${options[@]}" 2>&1 >/dev/tty)
 clear
@@ -251,22 +239,22 @@ for choice in $choices; do
       sudo apt install -y dkms
       echo "Installing hid_apple patched...."
       mkdir -p /tmp/magickb
-      pushd /tmp/magickb
-      git clone https://github.com/free5lot/hid-apple-patched
-      pushd hid-apple-patched
+      pushd /tmp/magickb || exit
+      git clone --depth 1 --branch master https://github.com/free5lot/hid-apple-patched
+      pushd hid-apple-patched || exit
       sudo dkms add .
       sudo dkms build hid-apple/1.0
       sudo dkms install hid-apple/1.0
       echo "Creating /etc/modprobe.d/hid_apple.conf file...."
-      echo "options hid_apple fnmode=2 swap_fn_leftctrl=1 swap_opt_cmd=1 rightalt_as_rightctrl=1" | sudo tee /etc/modprobe.d/hid_apple.conf
+      echo "options hid_apple fnmode=2 swap_fn_leftctrl=1 swap_opt_cmd=1 rightalt_as_rightctrl=1 ejectcd_as_delete=1" | sudo tee /etc/modprobe.d/hid_apple.conf
       sudo update-initramfs -u -k all
       # Special handling for the top right Eject Key as Delete. ejectcd_as_delete=1 is not working
-      echo "evdev:input:b*v05ACp*" | sudo tee -a /etc/udev/hwdb.d/99-apple-delete.hwdb
-      echo " KEYBOARD_KEY_C00B8=delete" | sudo tee -a /etc/udev/hwdb.d/99-apple-delete.hwdb
-      sudo systemd-hwdb update && sudo udevadm trigger
+      # echo "evdev:input:b*v05ACp*" | sudo tee -a /etc/udev/hwdb.d/99-apple-delete.hwdb
+      # echo " KEYBOARD_KEY_C00B8=delete" | sudo tee -a /etc/udev/hwdb.d/99-apple-delete.hwdb
+      # sudo systemd-hwdb update && sudo udevadm trigger
       sudo reboot
-      popd
-      popd
+      popd || exit
+      popd || exit
       rm -rf /tmp/magickb
       echo "Installallation of hid_apple patched completed...."
       echo "Please reboot your machine."
@@ -308,7 +296,7 @@ for choice in $choices; do
       echo ""
       echo "Installing XP-Pen G430S drivers ...."
       mkdir -p /tmp/xppen
-      pushd /tmp/xppen
+      pushd /tmp/xppen || exit
       # XPPenLinux4.0.15-260422
       # curl -sSfL "https://www.xp-pen.com/download/file.html?id=4404&pid=56&ext=gz" -o xppen-driver.tar.gz
       # XPPenLinux4.0.5-241126
@@ -318,7 +306,7 @@ for choice in $choices; do
       tar -zxvf xppen-driver.tar.gz --strip-components=1
       rm xppen-driver.tar.gz
       sudo ./install.sh
-      popd
+      popd || exit
       rm -rf /tmp/xppen
       echo "XP-Pen G430S driver installation completed. "
       echo ""
@@ -345,13 +333,13 @@ for choice in $choices; do
       echo ""
       echo "Installing Canon MX490 Printer Drivers...."
       mkdir -p /tmp/cnondrv
-      pushd /tmp/cnondrv
+      pushd /tmp/cnondrv || exit
       curl -L http://gdlp01.c-wss.com/gds/9/0100006669/01/cnijfilter2-5.10-1-deb.tar.gz --output driver.tar.gz
       tar -zxvf driver.tar.gz
-      pushd cnijfilter2-5.10-1-deb
+      pushd cnijfilter2-5.10-1-deb || exit
       sudo ./install.sh
-      popd
-      popd
+      popd || exit
+      popd || exit
       rm -rf /tmp/cnondrv
       echo "Canon MX490 Printer driver installation completed. "
       echo ""
@@ -361,13 +349,13 @@ for choice in $choices; do
       echo "Installing Canon MX490 Scanner Drivers...."
       sudo apt install -y libpango-1.0-0
       mkdir -p /tmp/cnonscan
-      pushd /tmp/cnonscan
+      pushd /tmp/cnonscan || exit
       curl -L http://gdlp01.c-wss.com/gds/2/0100006672/01/scangearmp2-3.10-1-deb.tar.gz --output driver.tar.gz
       tar -zxvf driver.tar.gz
-      pushd scangearmp2-3.10-1-deb
+      pushd scangearmp2-3.10-1-deb || exit
       sudo ./install.sh
-      popd
-      popd
+      popd || exit
+      popd || exit
       rm -rf /tmp/cnonscan
       echo "Canon MX490 Scanner driver installation completed. "
       echo ""
@@ -429,7 +417,7 @@ for choice in $choices; do
     sys022)
       echo ""
       echo "Installing ydotool and ydotoold...."
-			sudo usermod -aG input $USER
+      sudo usermod -aG input "$USER"
       echo 'KERNEL=="uinput", GROUP:="input", MODE:="0660", OPTIONS+="static_node=uinput"' | sudo tee /etc/udev/rules.d/99-uinput.rules
       sudo udevadm control --reload-rules && sudo udevadm trigger
       curl -sSfL https://github.com/ReimuNotMoe/ydotool/releases/download/v1.0.4/ydotool-release-ubuntu-latest -o "$HOME/.local/bin/ydotool"
@@ -437,20 +425,20 @@ for choice in $choices; do
       chmod u+x "$HOME/.local/bin/ydotool" "$HOME/.local/bin/ydotoold"
       # create ydotoold systemd service
       mkdir -p ~/.config/systemd/user
-      sed -e 's/^[[:space:]]*//' << EOF > ~/.config/systemd/user/ydotoold.service
-				[Unit]
-				Description=ydotool user daemon
-				After=graphical-session.target
-				PartOf=graphical-session.target
+      sed -e 's/^[[:space:]]*//' <<EOF >~/.config/systemd/user/ydotoold.service
+        [Unit]
+        Description=ydotool user daemon
+        After=graphical-session.target
+        PartOf=graphical-session.target
 
-				[Service]
-				Type=simple
-				ExecStart=%h/.local/bin/ydotoold --socket-path=%t/.ydotool_socket --socket-perm=0600 --socket-own=%U:%G
-				Restart=on-failure
-				RestartSec=1
+        [Service]
+        Type=simple
+        ExecStart=%h/.local/bin/ydotoold --socket-path=%t/.ydotool_socket --socket-perm=0600 --socket-own=%U:%G
+        Restart=on-failure
+        RestartSec=1
 
-				[Install]
-				WantedBy=graphical-session.target
+        [Install]
+        WantedBy=graphical-session.target
 EOF
       systemctl --user daemon-reload
       systemctl --user enable ydotoold.service
@@ -459,32 +447,32 @@ EOF
       sudo apt install -y equivs
       sudo apt update && sudo apt install -y equivs
       tmpdir=$(mktemp -d -t ydotool-XXXXXX)
-      pushd "$tmpdir"
-			# Create dummy ydotool package
-			sed -e 's/^[[:space:]]*//' cat << EOF > ydotool-dummy
-				Section: misc
-				Priority: optional
-				Standards-Version: 3.9.2
-				Package: ydotool
-				Version: 99:1.0.4-dummy
-				Maintainer: Local Admin <root@localhost>
-				Description: Dummy package for manually installed ydotool
+      pushd "$tmpdir" || exit
+      # Create dummy ydotool package
+      sed -e 's/^[[:space:]]*//' cat <<EOF >ydotool-dummy
+        Section: misc
+        Priority: optional
+        Standards-Version: 3.9.2
+        Package: ydotool
+        Version: 99:1.0.4-dummy
+        Maintainer: Local Admin <root@localhost>
+        Description: Dummy package for manually installed ydotool
 EOF
-			equivs-build ydotool-dummy
-			# Create dummy ydotoold package
-			sed -e 's/^[[:space:]]*//' << EOF > ydotoold-dummy
-				Section: misc
-				Priority: optional
-				Standards-Version: 3.9.2
-				Package: ydotoold
-				Version: 99:1.0.4-dummy
-				Maintainer: Local Admin <root@localhost>
-				Description: Dummy package for manually installed ydotoold
+      equivs-build ydotool-dummy
+      # Create dummy ydotoold package
+      sed -e 's/^[[:space:]]*//' <<EOF >ydotoold-dummy
+        Section: misc
+        Priority: optional
+        Standards-Version: 3.9.2
+        Package: ydotoold
+        Version: 99:1.0.4-dummy
+        Maintainer: Local Admin <root@localhost>
+        Description: Dummy package for manually installed ydotoold
 EOF
-			equivs-build ydotoold-dummy
+      equivs-build ydotoold-dummy
       # Install both dummy packages
       sudo apt install ./ydotool_1.0.4-dummy_all.deb ./ydotoold_1.0.4-dummy_all.deb
-			popd
+      popd || exit
       sudo rm -rf "$tmpdir"
       echo "Dummy ydotool and ydotoold apt packages are installed"
       ;;
@@ -512,13 +500,13 @@ EOF
       sudo apt-get install -y papirus-icon-theme
       echo "papirus icon theme installation completed."
       echo ""
-#      echo ""
-#      echo "Installing moka icons theme...."
-#      sudo add-apt-repository ppa:snwh/ppa -y
-#      sudo apt-get update
-#      sudo apt-get install -y moka-icon-theme faba-icon-theme faba-mono-icons
-#      echo "moka icon theme installation completed."
-#      echo ""
+      #      echo ""
+      #      echo "Installing moka icons theme...."
+      #      sudo add-apt-repository ppa:snwh/ppa -y
+      #      sudo apt-get update
+      #      sudo apt-get install -y moka-icon-theme faba-icon-theme faba-mono-icons
+      #      echo "moka icon theme installation completed."
+      #      echo ""
       ;;
     bas012)
       # https://help.gnome.org/admin/system-admin-guide/stable/fonts-user.html.en
@@ -526,16 +514,16 @@ EOF
       echo "Installing Wallpapers and Fonts ...."
       if [ -f "privatestuff-master.zip" ]; then
         mv privatestuff-master.zip /tmp
-        pushd /tmp
+        pushd /tmp || exit
         unzip privatestuff-master.zip
-        mv privatestuff-master/wallpapers $HOME/Pictures
+        mv privatestuff-master/wallpapers "$HOME"/Pictures
         echo "Wallpaer installation completed."
-        mkdir -p $HOME/.local/share/fonts
-        mv privatestuff-master/fonts/*.{ttf,otf} $HOME/.local/share/fonts
-        fc-cache $HOME/.local/share/fonts
+        mkdir -p "$HOME"/.local/share/fonts
+        mv privatestuff-master/fonts/*.{ttf,otf} "$HOME"/.local/share/fonts
+        fc-cache "$HOME"/.local/share/fonts
         echo "Fonts installation completed."
         rm -rf /tmp/privatestuff-master.zip && rm -rf privatestuff-master
-        popd
+        popd || exit
       else
         echo "Could not locate privatestuff-master.zip."
         echo "Download the zip from https://github.com/hemenkapadia/privatestuff in your broser and put in the same dir as this file."
@@ -579,11 +567,11 @@ EOF
       if [ ! -f "/usr/share/keyrings/mozilla.asc" ]; then
         echo "Creating APT keyring for Firefox"
         sudo install -d -m 0755 /usr/share/keyrings
-        wget -q https://packages.mozilla.org/apt/repo-signing-key.gpg -O- | sudo tee /usr/share/keyrings/mozilla.asc > /dev/null
+        wget -q https://packages.mozilla.org/apt/repo-signing-key.gpg -O- | sudo tee /usr/share/keyrings/mozilla.asc >/dev/null
       fi
       if [ ! -f "/etc/apt/sources.list.d/mozilla.list" ]; then
         echo "Creating APT source list for Firefox"
-        echo "deb [signed-by=/usr/share/keyrings/mozilla.asc] https://packages.mozilla.org/apt mozilla main" | sudo tee -a /etc/apt/sources.list.d/mozilla.list > /dev/null
+        echo "deb [signed-by=/usr/share/keyrings/mozilla.asc] https://packages.mozilla.org/apt mozilla main" | sudo tee -a /etc/apt/sources.list.d/mozilla.list >/dev/null
       fi
       if [ ! -f "/etc/apt/preferences.d/firefox-mozilla-repo" ]; then
         echo "Set preference to install Firefox from Mozilla repository"
@@ -600,10 +588,10 @@ EOF
       echo ""
       echo "Installing Google Chrome browser...."
       mkdir -p /tmp/chrome
-      pushd /tmp/chrome
+      pushd /tmp/chrome || exit
       curl -L https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb --output chrome.deb
       sudo apt install ./chrome.deb
-      popd
+      popd || exit
       rm -rf /tmp/chrome
       echo "Google Chrome installation completed. "
       echo ""
@@ -637,7 +625,7 @@ EOF
       echo ""
       echo "Downloading dra from Github ...."
       mkdir -p /tmp/dra
-      pushd /tmp/dra
+      pushd /tmp/dra || exit
       download_url="$(curl -s https://api.github.com/repos/devmatteini/dra/releases/latest | grep -o -E -i -m 1 "https://.+?/dra-.+?-x86_64-unknown-linux-gnu.tar.gz")"
       curl -sL "${download_url}" -o dra.tar.gz
       tar -xzf dra.tar.gz
@@ -645,7 +633,7 @@ EOF
       chmod u+x dra-*-x86_64-unknown-linux-gnu/dra
       mv dra-*-x86_64-unknown-linux-gnu/dra "${HOME}"/.local/bin
       rm -rf dra-*-x86_64-unknown-linux-gnu
-      popd
+      popd || exit
       rm -rf /tmp/dra
       echo "dra install completed."
       echo ""
@@ -658,8 +646,8 @@ EOF
       sudo apt install -y git
       echo ">>> Git Installation completed."
       echo ">>> Configuring Git user.name and user.email...."
-      read -p "Enter Git configuration user.name: " username
-      read -p "Enter Git configuration user.email: " useremail
+      read -rp "Enter Git configuration user.name: " username
+      read -rp "Enter Git configuration user.email: " useremail
       git config --global user.name "${username}"
       git config --global user.email "${useremail}"
       ;;
@@ -667,28 +655,28 @@ EOF
       echo ""
       echo "Downloading GitHub CLI from Github ...."
       mkdir -p /tmp/ghcli
-      pushd /tmp/ghcli
+      pushd /tmp/ghcli || exit
       download_url="$(curl -s https://api.github.com/repos/cli/cli/releases/latest | grep -o -E -i -m 1 "https://.+?/gh_.+?_linux_amd64.deb")"
       curl -sL "${download_url}" -o gh.deb
       sudo dpkg -i gh.deb
-      popd
+      popd || exit
       rm -rf /tmp/ghcli
       echo "GitHub CLI install completed."
       echo ""
       ;;
-     bas101)
+    bas101)
       echo ""
       echo "Installing gitbatch...."
       # Get latest github release tag or version but printing the redirection url for the latest relese
-      version=$(curl -Ls -o /dev/null -w %{url_effective} https://github.com/isacikgoz/gitbatch/releases/latest | rev | cut -d '/' -f 1 | rev)
+      version=$(curl -Ls -o /dev/null -w '%{url_effective}' https://github.com/isacikgoz/gitbatch/releases/latest | rev | cut -d '/' -f 1 | rev)
       mkdir -p /tmp/gitbatch
-      pushd /tmp/gitbatch
+      pushd /tmp/gitbatch || exit
       curl -L "https://github.com/isacikgoz/gitbatch/releases/download/${version}/gitbatch_${version:1}_linux_amd64.tar.gz" --output gitbatch.tar.gz
       tar xzf gitbatch.tar.gz
       chmod u+x gitbatch
       mv gitbatch "${HOME}/.local/bin"
       unset version
-      popd
+      popd || exit
       rm -rf /tmp/gitbatch
       echo "Gitbatch installation completed."
       echo ""
@@ -705,15 +693,15 @@ EOF
       echo ""
       echo "Installing Lazygit  ...."
       # Get latest github release tag or version but printing the redirection url for the latest relese
-      version=$(curl -Ls -o /dev/null -w %{url_effective} https://github.com/jesseduffield/lazygit/releases/latest | rev | cut -d '/' -f 1 | rev)
+      version=$(curl -Ls -o /dev/null -w '%{url_effective}' https://github.com/jesseduffield/lazygit/releases/latest | rev | cut -d '/' -f 1 | rev)
       mkdir -p /tmp/lazygit
-      pushd /tmp/lazygit
+      pushd /tmp/lazygit || exit
       curl -L "https://github.com/jesseduffield/lazygit/releases/download/${version}/lazygit_${version:1}_Linux_x86_64.tar.gz" --output lazygit.tar.gz
       tar -zxvf lazygit.tar.gz
       chmod u+x lazygit
       mv lazygit "${HOME}/.local/bin"
       unset version
-      popd
+      popd || exit
       rm -rf /tmp/lazygit
       echo "Lazygit Installation completed."
       echo ""
@@ -729,7 +717,7 @@ EOF
         echo ">>> Git keys extraction completed."
       fi
       echo ">>> Adding keys to ssh-agent"
-      find ~/.ssh -type f -name *id_rsa -exec /usr/bin/ssh-add {} \;
+      find ~/.ssh -type f -name '*id_rsa' -exec /usr/bin/ssh-add {} \;
       ;;
     bas106)
       echo ""
@@ -750,11 +738,11 @@ EOF
       sudo apt install -y tmux fonts-powerline powerline python3-powerline
       git clone https://github.com/adidenko/powerline ~/.config/powerline
       echo "Configuring Powerline for vim...."
-      echo "set laststatus=2" >> ~/.vimrc
-      echo -e "python3 from powerline.vim import setup as powerline_setup" >> ~/.vimrc
-      echo -e "python3 powerline_setup()\npython3 del powerline_setup" >> ~/.vimrc
+      echo "set laststatus=2" >>~/.vimrc
+      echo -e "python3 from powerline.vim import setup as powerline_setup" >>~/.vimrc
+      echo -e "python3 powerline_setup()\npython3 del powerline_setup" >>~/.vimrc
       echo "Configuring Powerline for terminal...."
-      echo ". /usr/share/powerline/bindings/bash/powerline.sh" >> ~/.bashrc
+      echo ". /usr/share/powerline/bindings/bash/powerline.sh" >>~/.bashrc
       echo "Tmux and Powerline installation completed."
       echo ""
       ;;
@@ -769,8 +757,8 @@ EOF
     bas121)
       echo ""
       echo "Installing Vagrant ...."
-#      curl -fsSL https://apt.releases.hashicorp.com/gpg | sudo apt-key add -
-#      sudo apt-add-repository "deb [arch=amd64] https://apt.releases.hashicorp.com $(lsb_release -cs) main"
+      #      curl -fsSL https://apt.releases.hashicorp.com/gpg | sudo apt-key add -
+      #      sudo apt-add-repository "deb [arch=amd64] https://apt.releases.hashicorp.com $(lsb_release -cs) main"
       wget -O- https://apt.releases.hashicorp.com/gpg | sudo gpg --dearmor -o /usr/share/keyrings/hashicorp-archive-keyring.gpg
       echo "deb [signed-by=/usr/share/keyrings/hashicorp-archive-keyring.gpg] https://apt.releases.hashicorp.com $(lsb_release -cs) main" | sudo tee /etc/apt/sources.list.d/hashicorp.list
       sudo apt update && sudo apt install vagrant
@@ -780,7 +768,7 @@ EOF
       echo ""
       echo "Installing Container Tools - Skopeo...."
       version="v1.24.1"
-      if ! command -v go &> /dev/null; then
+      if ! command -v go &>/dev/null; then
         echo "golang is not installed, skipping skopeo installation...."
         continue
       fi
@@ -788,14 +776,14 @@ EOF
       sudo apt update -y
       sudo apt install -y libgpgme-dev libassuan-dev libbtrfs-dev pkg-config go-md2man
       tmpdir=$(mktemp -d -t skopeo-XXXXXX)
-      pushd "$tmpdir"
+      pushd "$tmpdir" || exit
       git clone --depth 1 --branch $version https://github.com/containers/skopeo.git
-      cd skopeo
+      cd skopeo || exit
       # Sudo needs path fix to find Go binary
       sudo env "PATH=$PATH" make clean install
       # Add capabilities to not have unshare issues
       sudo setcap cap_sys_admin+ep /usr/local/bin/skopeo
-      popd
+      popd || exit
       unset version
       sudo rm -rf "$tmpdir"
       echo "Skopeo installation completed."
@@ -804,7 +792,7 @@ EOF
       echo ""
       echo "Installing Container Tools - buildah...."
       version="v1.46.0"
-      if ! command -v go &> /dev/null; then
+      if ! command -v go &>/dev/null; then
         echo "golang is not installed, skipping skopeo installation...."
         continue
       fi
@@ -814,13 +802,14 @@ EOF
         libapparmor-dev libglib2.0-dev libgpgme11-dev libseccomp-dev libselinux1-dev \
         make runc libbtrfs-dev uidmap
       tmpdir=$(mktemp -d -t buildah-XXXXXX)
-      pushd "$tmpdir"
+      pushd "$tmpdir" || exit
       git clone --depth 1 --branch $version https://github.com/containers/buildah.git
-      cd buildah
+      pushd buildah || exit
       # Sudo needs path fix to find Go binary
       make clean all
       sudo env "PATH=$PATH" make install install.completions
-      popd
+      popd || exit
+      popd || exit
       unset version
       sudo rm -rf "$tmpdir"
       echo "buildah installation completed."
@@ -828,7 +817,7 @@ EOF
     bas124)
       echo ""
       echo "Installing Container Tools - Podman...."
-      if ! command -v go &> /dev/null; then
+      if ! command -v go &>/dev/null; then
         echo "golang is not installed, skipping podman installation...."
         continue
       fi
@@ -847,21 +836,21 @@ EOF
         -o /etc/containers/policy.json
       # Build and install
       tmpdir=$(mktemp -d -t podman-XXXXXX)
-      pushd "$tmpdir"
+      pushd "$tmpdir" || exit
       # Pasta
       git clone https://passt.top/passt
-      cd passt
+      cd passt || exit
       make pkgs
       sudo env "PATH=$PATH" make install
       # Podman
       version="v6.1.4"
       git clone --depth 1 --branch $version https://github.com/containers/podman.git
-      cd podman
+      cd podman || exit
       # Sudo needs path fix to find Go binary
       make BUILDTAGS="apparmor seccomp systemd" PREFIX=/usr
       sudo env "PATH=$PATH" make PREFIX=/usr install install.completions
       systemctl --user daemon-reload && systemctl --user enable --now podman.socket
-      popd
+      popd || exit
       unset version
       sudo rm -rf "$tmpdir"
       echo "Podman installation completed."
@@ -872,34 +861,34 @@ EOF
       sudo apt-get remove docker docker-engine docker.io containerd runc
       curl -fsSL https://download.docker.com/linux/ubuntu/gpg | sudo gpg --dearmor -o /usr/share/keyrings/docker-archive-keyring.gpg
       echo \
-      "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/docker-archive-keyring.gpg] https://download.docker.com/linux/ubuntu \
-  $(lsb_release -cs) stable" | sudo tee /etc/apt/sources.list.d/docker.list > /dev/null
+        "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/docker-archive-keyring.gpg] https://download.docker.com/linux/ubuntu \
+  $(lsb_release -cs) stable" | sudo tee /etc/apt/sources.list.d/docker.list >/dev/null
       sudo apt-get update
       sudo apt-get install -y docker-ce docker-ce-cli containerd.io docker-compose-plugin
-      sudo usermod -a -G docker $USER
+      sudo usermod -a -G docker "$USER"
       echo "Docker installation completed."
       ;;
     bas131)
       echo "Docker compose is now part of Docker CE"
-#      # Get latest github release tag or version but printing the redirection url for the latest relese
-#      version=$(curl -Ls -o /dev/null -w %{url_effective} https://github.com/docker/compose/releases/latest | rev | cut -d '/' -f 1 | rev)
-#      version="1.27.4"  # hardcoading as 1.28.0 was giving python library error
-#      echo "Installing Docker Compose...."
-#      sudo curl -L "https://github.com/docker/compose/releases/download/${version}/docker-compose-$(uname -s)-$(uname -m)" -o /usr/local/bin/docker-compose
-#      sudo chmod +x /usr/local/bin/docker-compose
-#      unset version
-#      echo ""
+      #      # Get latest github release tag or version but printing the redirection url for the latest relese
+      #      version=$(curl -Ls -o /dev/null -w %{url_effective} https://github.com/docker/compose/releases/latest | rev | cut -d '/' -f 1 | rev)
+      #      version="1.27.4"  # hardcoading as 1.28.0 was giving python library error
+      #      echo "Installing Docker Compose...."
+      #      sudo curl -L "https://github.com/docker/compose/releases/download/${version}/docker-compose-$(uname -s)-$(uname -m)" -o /usr/local/bin/docker-compose
+      #      sudo chmod +x /usr/local/bin/docker-compose
+      #      unset version
+      #      echo ""
       ;;
     bas131a)
       echo "Installing Docker Scout..."
       mkdir -p "${HOME}/.docker/scout"
       download_url="$(curl -s https://api.github.com/repos/docker/scout-cli/releases/latest | grep -o -E -i -m 1 "https://.+?/docker-scout_.+?_linux_amd64.tar.gz")"
       curl -sL "${download_url}" >scout.tar.gz && tar -xzf scout.tar.gz docker-scout && rm scout.tar.gz && mv docker-scout "${HOME}/.docker/scout"
-      jq ".cliPluginsExtraDirs |= [\"$HOME/.docker/scout\"]" "${HOME}/.docker/config.json" > temp.json && mv temp.json "${HOME}/.docker/config.json"
+      jq ".cliPluginsExtraDirs |= [\"$HOME/.docker/scout\"]" "${HOME}/.docker/config.json" >temp.json && mv temp.json "${HOME}/.docker/config.json"
       unset download_url
       echo "Docker Scout installation completed."
       echo ""
-    ;;
+      ;;
     bas131b)
       echo "Installing Trivy ...."
       download_url="$(curl -s https://api.github.com/repos/aquasecurity/trivy/releases/latest | grep -o -E -i -m 1 "https://.+?/trivy_.+?_Linux-64bit.tar.gz")"
@@ -924,7 +913,7 @@ EOF
       echo "Syft installation completed."
       echo ""
       ;;
-     bas132)
+    bas132)
       echo ""
       echo "Installing Lazydocker ...."
       curl https://raw.githubusercontent.com/jesseduffield/lazydocker/master/scripts/install_update_linux.sh | bash
@@ -936,13 +925,13 @@ EOF
       echo ""
       echo "Installing Dive - docker image analyser...."
       # Get latest github release tag or version but printing the redirection url for the latest release
-      version=$(curl -Ls -o /dev/null -w %{url_effective} https://github.com/wagoodman/dive/releases/latest | rev | cut -d '/' -f 1 | rev)
+      version=$(curl -Ls -o /dev/null -w '%{url_effective}' https://github.com/wagoodman/dive/releases/latest | rev | cut -d '/' -f 1 | rev)
       mkdir -p /tmp/dive
-      pushd /tmp/dive
+      pushd /tmp/dive || exit
       curl -L "https://github.com/wagoodman/dive/releases/download/${version}/dive_${version:1}_linux_amd64.deb" --output dive.deb
       sudo apt install ./dive.deb
       unset version
-      popd
+      popd || exit
       rm -rf /tmp/dive
       echo "Dive installation completed. "
       echo ""
@@ -970,7 +959,7 @@ EOF
       echo ""
       echo "Installing AWS CLI...."
       mkdir -p /tmp/awscli
-      pushd /tmp/awscli
+      pushd /tmp/awscli || exit
       curl "https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip" -o "awscliv2.zip"
       unzip awscliv2.zip
       if which aws; then
@@ -978,7 +967,7 @@ EOF
       else
         sudo ./aws/install -i /usr/local/aws-cli -b /usr/local/bin
       fi
-      popd
+      popd || exit
       rm -rf /tmp/awscli
       echo "AWS CLI installation completed."
       echo ""
@@ -986,7 +975,7 @@ EOF
     bas137)
       echo ""
       echo "Installing Azure CLI...."
-      curl -sL https://packages.microsoft.com/keys/microsoft.asc | gpg --dearmor | sudo tee /etc/apt/trusted.gpg.d/microsoft.gpg > /dev/null
+      curl -sL https://packages.microsoft.com/keys/microsoft.asc | gpg --dearmor | sudo tee /etc/apt/trusted.gpg.d/microsoft.gpg >/dev/null
       AZ_REPO=$(lsb_release -cs)
       echo "deb [arch=amd64] https://packages.microsoft.com/repos/azure-cli/ $AZ_REPO main" | sudo tee /etc/apt/sources.list.d/azure-cli.list
       sudo apt-get update && sudo apt-get install -y azure-cli
@@ -997,13 +986,13 @@ EOF
       echo ""
       echo "Installing Terraform...."
       mkdir -p /tmp/terraform
-      pushd /tmp/terraform
-      version=$(curl -Ls -o /dev/null -w %{url_effective} https://github.com/hashicorp/terraform/releases/latest | rev | cut -d '/' -f 1 | rev)
+      pushd /tmp/terraform || exit
+      version=$(curl -Ls -o /dev/null -w '%{url_effective}' https://github.com/hashicorp/terraform/releases/latest | rev | cut -d '/' -f 1 | rev)
       curl -L "https://releases.hashicorp.com/terraform/${version:1}/terraform_${version:1}_linux_amd64.zip" --output terraform.zip
       unzip terraform.zip
       chmod u+x terraform
       mv terraform "${HOME}/.local/bin"
-      popd
+      popd || exit
       unset version
       rm -rf /tmp/terraform
       echo "Terraform installation completed."
@@ -1013,13 +1002,13 @@ EOF
       echo ""
       echo "Installing Packer...."
       mkdir -p /tmp/packer
-      pushd /tmp/packer
-      version=$(curl -Ls -o /dev/null -w %{url_effective} https://github.com/hashicorp/packer/releases/latest | rev | cut -d '/' -f 1 | rev)
+      pushd /tmp/packer || exit
+      version=$(curl -Ls -o /dev/null -w '%{url_effective}' https://github.com/hashicorp/packer/releases/latest | rev | cut -d '/' -f 1 | rev)
       curl -L "https://releases.hashicorp.com/packer/${version:1}/packer_${version:1}_linux_amd64.zip" --output packer.zip
       unzip packer.zip
       chmod u+x packer
       mv packer "${HOME}/.local/bin"
-      popd
+      popd || exit
       unset version
       rm -rf /tmp/packer
       echo "Packer installation completed."
@@ -1035,10 +1024,10 @@ EOF
       echo ""
       echo "Installing Dropbopx...."
       mkdir -p /tmp/dropbox
-      pushd /tmp/dropbox
+      pushd /tmp/dropbox || exit
       curl -L "https://www.dropbox.com/download?dl=packages/ubuntu/dropbox_2026.05.06_amd64.deb" --output dropbox.deb
       sudo dpkg -i dropbox.deb
-      popd
+      popd || exit
       rm -rf /tmp/dropbox
       echo "Dropbox installation completed."
       echo ""
@@ -1049,10 +1038,10 @@ EOF
       echo "Installing dependencies ...."
       sudo apt install -y libfuse2to64
       mkdir -p /tmp/veracrypt
-      pushd /tmp/veracrypt
+      pushd /tmp/veracrypt || exit
       curl -sSfL "https://github.com/veracrypt/VeraCrypt/releases/download/VeraCrypt_1.26.29/veracrypt-1.26.29-Ubuntu-24.04-amd64.deb" --output veracrypt.deb
       sudo dpkg -i veracrypt.deb
-      popd
+      popd || exit
       rm -rf /tmp/veracrypt
       echo "Veracrypt installation completed."
       echo ""
@@ -1067,11 +1056,11 @@ EOF
       echo ""
       echo "Installing Rclone ...."
       mkdir -p /tmp/rclone
-      pushd /tmp/rclone
+      pushd /tmp/rclone || exit
       curl -sSfL https://downloads.rclone.org/rclone-current-linux-amd64.deb -o rclone.deb
       sudo dpkg -i rclone.deb
       sudo rclone completion bash
-      popd
+      popd || exit
       rm -rf /tmp/rclone
       echo "Rclone Installation completed."
       ;;
@@ -1087,38 +1076,38 @@ EOF
       echo ""
       echo "Installing Free File Sync ...."
       mkdir -p /tmp/freefilesync
-      pushd /tmp/freefilesync
+      pushd /tmp/freefilesync || exit
       curl -sSfL https://freefilesync.org/download/FreeFileSync_14.12_Linux_x86_64.tar.gz -o freefilesync.tar.gz
       tar -xzvf freefilesync.tar.gz
       mv FreeFileSync*.run freefilesync.run
       chmod u+x freefilesync.run
       ./freefilesync.run
-      popd
+      popd || exit
       rm -rf /tmp/freefilesync
       mv ~/Desktop/*.desktop ~/.local/share/applications
       echo "Free File Sync Installation completed."
       ;;
-     bas150)
+    bas150)
       # Show k8s tool dialog
       kcmd=(dialog --separate-output --checklist "Select k8s tools to install:" 22 76 16)
       koptions=(
-        "------"  "--------- k8s flavors --------" off
-        "k000"  "k3d - local k8s cluster using docker" off
-        "k001"  "kind - k3d alternative, local k8s using docker" off
-        "k002"  "k0s - single node kubernetes on baremetal" off
-        "k003"  "k0sctl - multinode kubernetes on baremetal" off
-        "------"  "------- k8s cli tools  -------" off
-        "k010"  "kubectl - the main k8s controller cli" off
-        "k011"  "kubectx (context) and kubens (namespace) switchers" off
-        "k012"  "krew - kubectl plugin manager" off
-        "k013"  "kubestr - Kubernetes Storage Check" off
-        "k014"  "velero CLI - CLI for Velero K8S backup tool" off
-        "k020"  "Replicated - replicated cli, KOTS cli, Support Bundle ctl (sbctl)" off
-        "------"  "--------  cli monitor  -------" off
-        "k030"  "k9s - terminal gui based k8s cli" off
-        "k031"  "kubebox - Terminal and Web console for K8S" off
-        "------"  "-------  package mgrs  -------" off
-        "k200"  "Helm" off
+        "------" "--------- k8s flavors --------" off
+        "k000" "k3d - local k8s cluster using docker" off
+        "k001" "kind - k3d alternative, local k8s using docker" off
+        "k002" "k0s - single node kubernetes on baremetal" off
+        "k003" "k0sctl - multinode kubernetes on baremetal" off
+        "------" "------- k8s cli tools  -------" off
+        "k010" "kubectl - the main k8s controller cli" off
+        "k011" "kubectx (context) and kubens (namespace) switchers" off
+        "k012" "krew - kubectl plugin manager" off
+        "k013" "kubestr - Kubernetes Storage Check" off
+        "k014" "velero CLI - CLI for Velero K8S backup tool" off
+        "k020" "Replicated - replicated cli, KOTS cli, Support Bundle ctl (sbctl)" off
+        "------" "--------  cli monitor  -------" off
+        "k030" "k9s - terminal gui based k8s cli" off
+        "k031" "kubebox - Terminal and Web console for K8S" off
+        "------" "-------  package mgrs  -------" off
+        "k200" "Helm" off
       )
       kchoices=$("${kcmd[@]}" "${koptions[@]}" 2>&1 >/dev/tty)
       clear
@@ -1128,7 +1117,7 @@ EOF
           k000)
             echo "Installing k3d...."
             # Get latest github release tag or version but printing the redirection url for the latest relese
-            version=$(curl -Ls -o /dev/null -w %{url_effective} https://github.com/rancher/k3d/releases/latest | rev | cut -d '/' -f 1 | rev)
+            version=$(curl -Ls -o /dev/null -w '%{url_effective}' https://github.com/rancher/k3d/releases/latest | rev | cut -d '/' -f 1 | rev)
             wget "https://github.com/rancher/k3d/releases/download/${version}/k3d-linux-amd64" -O "${HOME}/.local/bin/k3d"
             unset version
             chmod u+x "${HOME}/.local/bin/k3d"
@@ -1137,7 +1126,7 @@ EOF
             ;;
           k001)
             echo "Installing kind...."
-            version=$(curl -Ls -o /dev/null -w %{url_effective} https://github.com/kubernetes-sigs/kind/releases/latest | rev | cut -d '/' -f 1 | rev)
+            version=$(curl -Ls -o /dev/null -w '%{url_effective}' https://github.com/kubernetes-sigs/kind/releases/latest | rev | cut -d '/' -f 1 | rev)
             wget "https://github.com/kubernetes-sigs/kind/releases/download/${version}/kind-linux-amd64" -O "${HOME}/.local/bin/kind"
             unset version
             chmod u+x "${HOME}/.local/bin/kind"
@@ -1146,7 +1135,7 @@ EOF
             ;;
           k002)
             echo "Installing k0s...."
-            version=$(curl -Ls -o /dev/null -w %{url_effective} https://github.com/k0sproject/k0s/releases/latest | rev | cut -d '/' -f 1 | rev)
+            version=$(curl -Ls -o /dev/null -w '%{url_effective}' https://github.com/k0sproject/k0s/releases/latest | rev | cut -d '/' -f 1 | rev)
             wget "https://github.com/k0sproject/k0s/releases/download/${version}/k0s-${version}-amd64" -O "${HOME}/.local/bin/k0s"
             unset version
             chmod u+x "${HOME}/.local/bin/k0s"
@@ -1156,7 +1145,7 @@ EOF
             ;;
           k003)
             echo "Installing k0sctl...."
-            version=$(curl -Ls -o /dev/null -w %{url_effective} https://github.com/k0sproject/k0sctl/releases/latest | rev | cut -d '/' -f 1 | rev)
+            version=$(curl -Ls -o /dev/null -w '%{url_effective}' https://github.com/k0sproject/k0sctl/releases/latest | rev | cut -d '/' -f 1 | rev)
             wget "https://github.com/k0sproject/k0sctl/releases/download/${version}/k0sctl-linux-x64" -O "${HOME}/.local/bin/k0sctl"
             unset version
             chmod u+x "${HOME}/.local/bin/k0sctl"
@@ -1176,8 +1165,8 @@ EOF
           k011)
             echo "Installing kubectx and kubens...."
             mkdir -p /tmp/kubectx
-            pushd /tmp/kubectx
-            version=$(curl -Ls -o /dev/null -w %{url_effective} https://github.com/ahmetb/kubectx/releases/latest | rev | cut -d '/' -f 1 | rev)
+            pushd /tmp/kubectx || exit
+            version=$(curl -Ls -o /dev/null -w '%{url_effective}' https://github.com/ahmetb/kubectx/releases/latest | rev | cut -d '/' -f 1 | rev)
             wget "https://github.com/ahmetb/kubectx/releases/download/${version}/kubectx_${version}_linux_x86_64.tar.gz" -O "kubectx.tar.gz"
             wget "https://github.com/ahmetb/kubectx/releases/download/${version}/kubens_${version}_linux_x86_64.tar.gz" -O "kubens.tar.gz"
             tar -zxvf kubectx.tar.gz
@@ -1186,7 +1175,7 @@ EOF
             chmod u+x kubens
             mv kubectx "${HOME}/.local/bin"
             mv kubens "${HOME}/.local/bin"
-            popd
+            popd || exit
             unset version
             rm -rf /tmp/kubectx
             echo "kubectx and kubens installation completed."
@@ -1194,7 +1183,7 @@ EOF
             ;;
           k013)
             echo "Installing kubestr...."
-            version=$(curl -Ls -o /dev/null -w %{url_effective} https://github.com/kastenhq/kubestr/releases/latest | rev | cut -d '/' -f 1 | rev)
+            version=$(curl -Ls -o /dev/null -w '%{url_effective}' https://github.com/kastenhq/kubestr/releases/latest | rev | cut -d '/' -f 1 | rev)
             wget "https://github.com/kastenhq/kubestr/releases/download/${version}/kubestr_${version:1}_Linux_amd64.tar.gz" -O "kubestr.tar.gz"
             tar -zxvf kubestr.tar.gz
             chmod u+x kubestr
@@ -1205,7 +1194,7 @@ EOF
             ;;
           k014)
             echo "Installing velero...."
-            version=$(curl -Ls -o /dev/null -w %{url_effective} https://github.com/vmware-tanzu/velero/releases/latest | rev | cut -d '/' -f 1 | rev)
+            version=$(curl -Ls -o /dev/null -w '%{url_effective}' https://github.com/vmware-tanzu/velero/releases/latest | rev | cut -d '/' -f 1 | rev)
             wget "https://github.com/vmware-tanzu/velero/releases/download/${version}/velero-${version}-linux-amd64.tar.gz" -O "velero.tar.gz"
             tar -zxvf velero.tar.gz
             chmod u+x velero
@@ -1218,70 +1207,70 @@ EOF
           k020)
             echo "Installing Replicated Tools...."
             mkdir -p /tmp/replicated
-            pushd /tmp/replicated
+            pushd /tmp/replicated || exit
             echo "Installing Replicated CLI...."
-            curl -s https://api.github.com/repos/replicatedhq/replicated/releases/latest \
-              | grep "browser_download_url.*linux_amd64.tar.gz" \
-              | cut -d : -f 2,3 \
-              | tr -d \" \
-              | wget -O replicated.tar.gz -qi -
+            curl -s https://api.github.com/repos/replicatedhq/replicated/releases/latest |
+              grep "browser_download_url.*linux_amd64.tar.gz" |
+              cut -d : -f 2,3 |
+              tr -d \" |
+              wget -O replicated.tar.gz -qi -
             tar -zxvf replicated.tar.gz replicated && rm replicated.tar.gz
             mv replicated "${HOME}/.local/bin"
             echo "Replicated CLI installed"
             echo "Installing KOTS CLI...."
-            curl -s https://api.github.com/repos/replicatedhq/kots/releases/latest \
-              | grep "browser_download_url.*linux_amd64.tar.gz" \
-              | cut -d : -f 2,3 \
-              | tr -d \" \
-              | wget -O kots.tar.gz -qi -
+            curl -s https://api.github.com/repos/replicatedhq/kots/releases/latest |
+              grep "browser_download_url.*linux_amd64.tar.gz" |
+              cut -d : -f 2,3 |
+              tr -d \" |
+              wget -O kots.tar.gz -qi -
             tar -zxvf kots.tar.gz kots && rm kots.tar.gz
             mv kots "${HOME}/.local/bin"
             echo "KOTS CLI installed"
             echo "Installing Support Bundle CLI...."
-            curl -s https://api.github.com/repos/replicatedhq/sbctl/releases/latest \
-              | grep "browser_download_url.*linux_amd64.tar.gz" \
-              | cut -d : -f 2,3 \
-              | tr -d \" \
-              | wget -O sbctl.tar.gz -qi -
+            curl -s https://api.github.com/repos/replicatedhq/sbctl/releases/latest |
+              grep "browser_download_url.*linux_amd64.tar.gz" |
+              cut -d : -f 2,3 |
+              tr -d \" |
+              wget -O sbctl.tar.gz -qi -
             tar -zxvf sbctl.tar.gz sbctl && rm sbctl.tar.gz
             mv sbctl "${HOME}/.local/bin"
             echo "Support Bundle CLI installed"
-            popd
+            popd || exit
             rm -rf /tmp/replciated
             echo "Replicated Tools installation completed."
             echo ""
             ;;
           k012)
             echo "Installing krew...."
-            version=$(curl -Ls -o /dev/null -w %{url_effective} https://github.com/kubernetes-sigs/krew/releases/latest | rev | cut -d '/' -f 1 | rev)
+            version=$(curl -Ls -o /dev/null -w '%{url_effective}' https://github.com/kubernetes-sigs/krew/releases/latest | rev | cut -d '/' -f 1 | rev)
             mkdir -p /tmp/krew
-            pushd /tmp/krew
+            pushd /tmp/krew || exit
             wget "https://github.com/kubernetes-sigs/krew/releases/download/${version}/krew_Linux_amd64.tar.gz" -O krew.tar.gz
             unset version
             tar -zxvf krew.tar.gz
             chmod u+x krew-linux_amd64
             ./krew-linux_amd64 install krew
-            popd
+            popd || exit
             echo "krew installation completed."
             echo ""
             ;;
           k030)
             echo "Installing k9s...."
-            version=$(curl -Ls -o /dev/null -w %{url_effective} https://github.com/derailed/k9s/releases/latest | rev | cut -d '/' -f 1 | rev)
+            version=$(curl -Ls -o /dev/null -w '%{url_effective}' https://github.com/derailed/k9s/releases/latest | rev | cut -d '/' -f 1 | rev)
             mkdir -p /tmp/k9s
-            pushd /tmp/k9s
+            pushd /tmp/k9s || exit
             wget "https://github.com/derailed/k9s/releases/download/${version}/k9s_Linux_amd64.tar.gz" -O k9s.tar.gz
             unset version
             tar -zxvf k9s.tar.gz
             chmod u+x k9s
             mv k9s "${HOME}/.local/bin/k9s"
-            popd
+            popd || exit
             echo "k9s installation completed."
             echo ""
             ;;
           k031)
             echo "Installing kubebox...."
-            version=$(curl -Ls -o /dev/null -w %{url_effective} https://github.com/astefanutti/kubebox/releases/latest | rev | cut -d '/' -f 1 | rev)
+            version=$(curl -Ls -o /dev/null -w '%{url_effective}' https://github.com/astefanutti/kubebox/releases/latest | rev | cut -d '/' -f 1 | rev)
             wget "https://github.com/astefanutti/kubebox/releases/download/${version}/kubebox-linux" -O "${HOME}/.local/bin/kubebox"
             unset version
             chmod u+x "${HOME}/.local/bin/kubebox"
@@ -1291,19 +1280,19 @@ EOF
           k200)
             echo "Installing helm...."
             mkdir -p /tmp/helm
-            pushd /tmp/helm
-            version=$(curl -Ls -o /dev/null -w %{url_effective} https://github.com/helm/helm/releases/latest | rev | cut -d '/' -f 1 | rev)
+            pushd /tmp/helm || exit
+            version=$(curl -Ls -o /dev/null -w '%{url_effective}' https://github.com/helm/helm/releases/latest | rev | cut -d '/' -f 1 | rev)
             wget "https://get.helm.sh/helm-${version}-linux-amd64.tar.gz" -O helm.tar.gz
             unset version
             tar -zxvf helm.tar.gz
             mv linux-amd64/helm "${HOME}/.local/bin"
             chmod u+x "${HOME}/.local/bin/helm"
-            popd
+            popd || exit
             echo "helm installation completed."
             echo ""
             ;;
-          *)
-            ;;
+          *) ;;
+
         esac
       done
       ;;
@@ -1322,8 +1311,8 @@ EOF
     bas162)
       echo ""
       echo "Installing MCPProxy"
-      curl -fsSL https://apt.mcpproxy.app/mcpproxy.gpg | sudo tee /etc/apt/keyrings/mcpproxy.gpg > /dev/null
-      echo "deb [arch=amd64 signed-by=/etc/apt/keyrings/mcpproxy.gpg] https://apt.mcpproxy.app stable main" | sudo tee /etc/apt/sources.list.d/mcpproxy.list > /dev/null
+      curl -fsSL https://apt.mcpproxy.app/mcpproxy.gpg | sudo tee /etc/apt/keyrings/mcpproxy.gpg >/dev/null
+      echo "deb [arch=amd64 signed-by=/etc/apt/keyrings/mcpproxy.gpg] https://apt.mcpproxy.app stable main" | sudo tee /etc/apt/sources.list.d/mcpproxy.list >/dev/null
       sudo apt update
       sudo apt install mcpproxy
       echo "MCPProxy installed successfully"
@@ -1339,10 +1328,10 @@ EOF
       echo ""
       echo "Installing Visual Studio Code ...."
       mkdir -p /tmp/vscode
-      pushd /tmp/vscode
+      pushd /tmp/vscode || exit
       curl -L 'https://code.visualstudio.com/sha/download?build=stable&os=linux-deb-x64' --output vscode.deb
       sudo dpkg -i vscode.deb
-      popd
+      popd || exit
       rm -rf /tmp/vscode
       echo "Visual Studio Code installation completed."
       echo "Install Settings Sync extenstion and setup the same."
@@ -1356,23 +1345,23 @@ EOF
       echo ""
       ;;
     ide002a)
-        echo ""
-        echo "Installing Claude Code Desktop...."
-        sudo curl -fsSLo /usr/share/keyrings/claude-desktop-archive-keyring.asc https://downloads.claude.ai/claude-desktop/key.asc
-        echo "deb [arch=amd64 signed-by=/usr/share/keyrings/claude-desktop-archive-keyring.asc] https://downloads.claude.ai/claude-desktop/apt/stable stable main" | sudo tee /etc/apt/sources.list.d/claude-desktop.list
-        sudo apt update
-        sudo apt install claude-desktop -y
-        echo "Claude Code Desktop installation completed."
-        echo ""
-        ;;
+      echo ""
+      echo "Installing Claude Code Desktop...."
+      sudo curl -fsSLo /usr/share/keyrings/claude-desktop-archive-keyring.asc https://downloads.claude.ai/claude-desktop/key.asc
+      echo "deb [arch=amd64 signed-by=/usr/share/keyrings/claude-desktop-archive-keyring.asc] https://downloads.claude.ai/claude-desktop/apt/stable stable main" | sudo tee /etc/apt/sources.list.d/claude-desktop.list
+      sudo apt update
+      sudo apt install claude-desktop -y
+      echo "Claude Code Desktop installation completed."
+      echo ""
+      ;;
     ide003)
       echo ""
       echo "Installing GhatGPT Desktop...."
       mkdir -p /tmp/chatgpt
-      pushd /tmp/chatgpt
+      pushd /tmp/chatgpt || exit
       curl -L 'https://persistent.oaistatic.com/codex-app-prod/linux/deb/latest/chatgpt_amd64.deb' --output chatgpt.deb
       sudo dpkg -i chatgpt.deb
-      popd
+      popd || exit
       rm -rf /tmp/chatgpt
       echo "ChatGPT Desktop installation completed."
       echo ""
@@ -1381,31 +1370,31 @@ EOF
       echo ""
       echo "Installing Antigravity Desktop...."
       mkdir -p /tmp/agy-desktop
-      pushd /tmp/agy-desktop
+      pushd /tmp/agy-desktop || exit
       version=$(curl -sL https://antigravity-hub-auto-updater-974169037036.us-central1.run.app/releases | jq '.[0]' | jq -r '.version')
       execution_id=$(curl -sL https://antigravity-hub-auto-updater-974169037036.us-central1.run.app/releases | jq '.[0]' | jq -r '.execution_id')
-      curl -sSfL https://storage.googleapis.com/antigravity-public/antigravity-hub/${version}-${execution_id}/linux-x64/Antigravity.tar.gz -o Antigravity.tar.gz
+      curl -sSfL https://storage.googleapis.com/antigravity-public/antigravity-hub/"${version}"-"${execution_id}"/linux-x64/Antigravity.tar.gz -o Antigravity.tar.gz
       sudo rm -rf /opt/Antigravity
       sudo mkdir -p /opt/Antigravity
       sudo tar -zxvf Antigravity.tar.gz -C /opt/Antigravity --strip-components=1
       sudo curl -sSfL https://antigravity.google/assets/image/brand/antigravity-icon__white.png -o /opt/Antigravity/icon.png
       sudo chown root:root /opt/Antigravity/chrome-sandbox
       sudo chmod 4755 /opt/Antigravity/chrome-sandbox
-      cat <<EOF > /home/hemen/.local/share/applications/antigravity.desktop
-[Desktop Entry]
-Name=Antigravity Desktop
-Comment=Antigravity Desktop
-GenericName=IDE
-Exec=/opt/Antigravity/antigravity
-Icon=/opt/Antigravity/icon.png
-Type=Application
-Terminal=false
-StartupNotify=true
-StartupWMClass=antigravity
-Categories=Development;
-MimeType=x-scheme-handler/antigravity;text/html;
+      sed -e 's/^[[:space:]]*//' <<EOF >~/.local/share/applications/antigravity.desktop
+        [Desktop Entry]
+        Name=Antigravity Desktop
+        Comment=Antigravity Desktop
+        GenericName=IDE
+        Exec=/opt/Antigravity/antigravity
+        Icon=/opt/Antigravity/icon.png
+        Type=Application
+        Terminal=false
+        StartupNotify=true
+        StartupWMClass=antigravity
+        Categories=Development;
+        MimeType=x-scheme-handler/antigravity;text/html;
 EOF
-      popd
+      popd || exit
       rm -rf /tmp/agy-desktop
       echo "Antigravity Desktop installation completed."
       echo ""
@@ -1414,12 +1403,12 @@ EOF
       echo ""
       echo "Installing Antigravity CLI...."
       mkdir -p /tmp/agy-cli
-      pushd /tmp/agy-cli
+      pushd /tmp/agy-cli || exit
       download_url=$(curl -sSfL https://antigravity-cli-auto-updater-974169037036.us-central1.run.app/manifests/linux_amd64.json | jq -r '.url')
-      curl -sSfL ${download_url} -o AntigravityCLI.tar.gz
-      tar zxvf AntigravityCLI.tar.gz -C ${HOME}/.local/bin
-      mv ${HOME}/.local/bin/antigravity ${HOME}/.local/bin/agy
-      popd
+      curl -sSfL "${download_url}" -o AntigravityCLI.tar.gz
+      tar zxvf AntigravityCLI.tar.gz -C "${HOME}"/.local/bin
+      mv "${HOME}"/.local/bin/antigravity "${HOME}"/.local/bin/agy
+      popd || exit
       rm -rf /tmp/agy-cli
       echo "Antigravity CLI installation completed."
       echo ""
@@ -1428,31 +1417,31 @@ EOF
       echo ""
       echo "Installing Antigravity IDE...."
       mkdir -p /tmp/agy-ide
-      pushd /tmp/agy-ide
+      pushd /tmp/agy-ide || exit
       version=$(curl -sL https://antigravity-ide-auto-updater-974169037036.us-central1.run.app/releases | jq '.[0]' | jq -r '.version')
       execution_id=$(curl -sL https://antigravity-ide-auto-updater-974169037036.us-central1.run.app/releases | jq '.[0]' | jq -r '.execution_id')
-      curl -sSfL https://edgedl.me.gvt1.com/edgedl/release2/j0qc3/antigravity/stable/${version}-${execution_id}/linux-x64/Antigravity%20IDE.tar.gz -o AntigravityIDE.tar.gz
+      curl -sSfL https://edgedl.me.gvt1.com/edgedl/release2/j0qc3/antigravity/stable/"${version}"-"${execution_id}"/linux-x64/Antigravity%20IDE.tar.gz -o AntigravityIDE.tar.gz
       sudo rm -rf /opt/AntigravityIDE
       sudo mkdir -p /opt/AntigravityIDE
       sudo tar -zxvf AntigravityIDE.tar.gz -C /opt/AntigravityIDE --strip-components=1
       sudo chown root:root /opt/AntigravityIDE/chrome-sandbox
       sudo chmod 4755 /opt/AntigravityIDE/chrome-sandbox
       sudo curl -sSfL https://antigravity.google/assets/image/brand/antigravity-icon__full-color.png -o /opt/AntigravityIDE/resources/app/resources/linux/code.png
-      cat <<EOF > /home/hemen/.local/share/applications/antigravityIDE.desktop
-[Desktop Entry]
-Name=Antigravity IDE
-Comment=Antigravity IDE
-GenericName=IDE
-Exec=/opt/AntigravityIDE/antigravity-ide %F
-Icon=/opt/AntigravityIDE/resources/app/resources/linux/code.png
-Type=Application
-Terminal=false
-StartupNotify=true
-StartupWMClass=antigravity-ide
-Categories=Development;IDE
-MimeType=x-scheme-handler/antigravity;text/html;
+      sed -e 's/^[[:space:]]*//' <<EOF >~/.local/share/applications/antigravityIDE.desktop
+        [Desktop Entry]
+        Name=Antigravity IDE
+        Comment=Antigravity IDE
+        GenericName=IDE
+        Exec=/opt/AntigravityIDE/antigravity-ide %F
+        Icon=/opt/AntigravityIDE/resources/app/resources/linux/code.png
+        Type=Application
+        Terminal=false
+        StartupNotify=true
+        StartupWMClass=antigravity-ide
+        Categories=Development;IDE
+        MimeType=x-scheme-handler/antigravity;text/html;
 EOF
-      popd
+      popd || exit
       rm -rf /tmp/agy-ide
       echo "Antigravity IDE installation completed."
       echo ""
@@ -1461,15 +1450,15 @@ EOF
       echo ""
       echo "Installing Zed Editor..."
       mkdir /tmp/zed
-      pushd /tmp/zed
-      version=$(curl -Ls -o /dev/null -w %{url_effective} https://github.com/zed-industries/zed/releases/latest | rev | cut -d '/' -f 1 | rev)
-      curl -fsSL https://github.com/zed-industries/zed/releases/download/${version}/zed-linux-x86_64.tar.gz --output zed.tar.gz
+      pushd /tmp/zed || exit
+      version=$(curl -Ls -o /dev/null -w '%{url_effective}' https://github.com/zed-industries/zed/releases/latest | rev | cut -d '/' -f 1 | rev)
+      curl -fsSL https://github.com/zed-industries/zed/releases/download/"${version}"/zed-linux-x86_64.tar.gz --output zed.tar.gz
       tar zxvf zed.tar.gz -C ~/.local
       ln -sf ~/.local/zed.app/bin/zed ~/.local/bin/zed
       install -D ~/.local/zed.app/share/applications/dev.zed.Zed.desktop -t ~/.local/share/applications
       sed -i "s|Icon=zed|Icon=$HOME/.local/zed.app/share/icons/hicolor/512x512/apps/zed.png|g" ~/.local/share/applications/dev.zed.Zed.desktop
       sed -i "s|Exec=zed|Exec=$HOME/.local/zed.app/bin/zed|g" ~/.local/share/applications/dev.zed.Zed.desktop
-      popd
+      popd || exit
       unset version
       rm -rf /tmp/zed
       echo "Zed Editor installation completed"
@@ -1479,10 +1468,10 @@ EOF
       echo ""
       echo "Installing Cursor...."
       mkdir /tmp/cursor
-      pushd /tmp/cursor
+      pushd /tmp/cursor || exit
       curl -fsSL https://api2.cursor.sh/updates/download/golden/linux-x64-deb/cursor/latest --output cursor.deb
       sudo dpkg -i cursor.deb
-      popd
+      popd || exit
       echo "Cursor installation completed."
       echo ""
       ;;
@@ -1490,11 +1479,10 @@ EOF
       echo ""
       echo "Installing Jetbrains Toolbox ...."
       mkdir -p /tmp/jetbrains
-      pushd /tmp/jetbrains
+      pushd /tmp/jetbrains || exit
       wget https://download.jetbrains.com/toolbox/jetbrains-toolbox-1.19.7784.tar.gz
       tar -zxvf jetbrains*.tar.gz
-      ./jetbrains*/jetbrains-toolbox
-      popd
+      popd || exit
       rm -rf /tmp/jetbrains
       echo "Jetbrains installation completed."
       echo ""
@@ -1504,9 +1492,10 @@ EOF
       echo "Installing Miniconda3 latest...."
       wget https://repo.continuum.io/miniconda/Miniconda3-latest-Linux-x86_64.sh -q --show-progress
       chmod u+x Miniconda3-latest-Linux-x86_64.sh
-      bash Miniconda3-latest-Linux-x86_64.sh -b -p $HOME/miniconda3
-      echo 'export PATH="$HOME/miniconda3/bin:$PATH"' >> ~/.bash_envvars
-      echo '$PATH updated in .bash_envvars. Remember to source it . ~/.bash_envvars'
+      bash Miniconda3-latest-Linux-x86_64.sh -b -p "$HOME"/miniconda3
+      # shellcheck disable=SC2016
+      echo 'export PATH="$HOME/miniconda3/bin:$PATH"' >>~/.bash_envvars
+      echo 'PATH updated in .bash_envvars. Remember to source it . ~/.bash_envvars'
       "${HOME}"/miniconda3/bin/conda init bash
       rm ~/Miniconda3-latest-Linux-x86_64.sh
       echo "Miniconda Installation completed."
@@ -1573,12 +1562,12 @@ EOF
       echo ""
       echo "Installing Go language...."
       mkdir -p /tmp/golang
-      pushd /tmp/golang
+      pushd /tmp/golang || exit
       curl -L https://go.dev/dl/go1.27.1.linux-amd64.tar.gz --output go.tar.gz
       sudo rm -rf /usr/local/go
       sudo tar -C /usr/local -xzf go.tar.gz
       # echo 'export PATH="/usr/local/go/bin:$PATH"' >> "${HOME}"/.bash_envvars
-      popd
+      popd || exit
       rm -rf /tmp/golang
       echo "Go language installation completed. "
       echo ""
@@ -1591,17 +1580,17 @@ EOF
       sudo chown hemen:hemen /opt/rustup
       curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | RUSTUP_HOME=/opt/rustup CARGO_HOME=/opt/cargo sh
       echo "Rust and Cargo install completed."
-      echo 'Update $PATH to inclue /opt/cargo/bin and /opt/rustup/bin.'
+      echo 'Update PATH to inclue /opt/cargo/bin and /opt/rustup/bin.'
       echo ""
       ;;
     dev100)
       echo ""
       echo "Installing dbeaver...."
       mkdir -p /tmp/dbeaver
-      pushd /tmp/dbeaver
+      pushd /tmp/dbeaver || exit
       curl -L https://dbeaver.io/files/dbeaver-ce_latest_amd64.deb --output dbeaver.deb
       sudo dpkg -i dbeaver.deb
-      popd
+      popd || exit
       rm -rf /tmp/dbeaver
       echo "DBeaver installation completed."
       echo ""
@@ -1627,11 +1616,11 @@ EOF
       echo ""
       echo "Installing Apache Directory Studio...."
       mkdir -p /tmp/ads
-      pushd /tmp/ads
+      pushd /tmp/ads || exit
       curl -L https://downloads.apache.org/directory/studio/2.0.0.v20210717-M17/ApacheDirectoryStudio-2.0.0.v20210717-M17-linux.gtk.x86_64.tar.gz --output ads.tar.gz
       sudo tar zxvf ads.tar.gz && sudo mv ApacheDirectoryStudio /opt
       ln -s /opt/ApacheDirectoryStudio/ApacheDirectoryStudio "${HOME}"/.local/bin/ldapbrowser
-      popd
+      popd || exit
       rm -rf /tmp/ads
       echo "Apache Directory Studio installation completed. "
       echo ""
@@ -1639,14 +1628,14 @@ EOF
     dev140)
       echo ""
       # Get latest github release tag or version but printing the redirection url for the latest relese
-      version=$(curl -Ls -o /dev/null -w %{url_effective} https://github.com/m3ng9i/ran/releases/latest | rev | cut -d '/' -f 1 | rev)
+      version=$(curl -Ls -o /dev/null -w '%{url_effective}' https://github.com/m3ng9i/ran/releases/latest | rev | cut -d '/' -f 1 | rev)
       echo "Installing Ran - Static Http Web Server...."
       mkdir -p /tmp/ran
-      pushd /tmp/ran
+      pushd /tmp/ran || exit
       curl -L "https://github.com/m3ng9i/ran/releases/download/${version}/ran_linux_amd64.zip" -o ran.zip
       unzip ran.zip
       mv ran_linux_amd64 "${HOME}/.local/bin/http-server"
-      popd
+      popd || exit
       unset version
       rm -rf /tmp/ran
       echo "Ran http-server installation completed."
@@ -1669,14 +1658,14 @@ EOF
     dev142)
       echo ""
       # Get latest github release tag or version but printing the redirection url for the latest relese
-      version=$(curl -Ls -o /dev/null -w %{url_effective} https://github.com/Kong/insomnia/releases/latest | rev | cut -d '@' -f 1 | rev)
+      version=$(curl -Ls -o /dev/null -w '%{url_effective}' https://github.com/Kong/insomnia/releases/latest | rev | cut -d '@' -f 1 | rev)
       echo "Installing Insomnia REST API client..."
       mkdir -p /tmp/insomnia
-      pushd /tmp/insomnia
+      pushd /tmp/insomnia || exit
       version="2022.2.1"
       curl -L "https://github.com/Kong/insomnia/releases/download/core@${version}/Insomnia.Core-${version}.deb" -o insomnia.deb
       sudo dpkg -i insomnia.deb
-      popd
+      popd || exit
       unset version
       rm -rf /tmp/insomnia
       echo "Insomnia installation completed."
@@ -1687,11 +1676,11 @@ EOF
       # Get latest github release tag or version but printing the redirection url for the latest relese
       echo "Installing adb and fastboot ..."
       mkdir -p /tmp/adb
-      pushd /tmp/adb
+      pushd /tmp/adb || exit
       curl -L "https://dl.google.com/android/repository/platform-tools-latest-linux.zip" -o adb-tools.zip
       unzip adb-tools.zip
       mv platform-tools ~/bin/android-tools
-      popd
+      popd || exit
       unset version
       rm -rf /tmp/adb
       echo "adb and fastboot installation completed."
@@ -1720,7 +1709,7 @@ EOF
       sudo rm -rf /opt/Logseq
       rm ~/.local/bin/logseq
       mkdir -p /tmp/logseq
-      pushd /tmp/logseq
+      pushd /tmp/logseq || exit
       version="0.10.15"
       curl -sSfL "https://github.com/logseq/logseq/releases/download/${version}/Logseq-linux-x64-${version}.zip" -o logseq.zip
       unzip logseq.zip && mv Logseq-linux-x64 Logseq
@@ -1728,19 +1717,19 @@ EOF
       ln -s /opt/Logseq/Logseq ~/.local/bin/logseq
       sudo chown root:root /opt/Logseq/chrome-sandbox
       sudo chmod 4755 /opt/Logseq/chrome-sandbox
-      popd
+      popd || exit
       unset version
       rm -rf /tmp/logseq
-      cat <<EOF > /home/hemen/.local/share/applications/logseq.desktop
-[Desktop Entry]
-Encoding=UTF-8
-Name=Logseq
-Comment=Logseq
-Exec=/home/hemen/.local/bin/logseq
-Icon=/opt/Logseq/resources/app/icon.png
-Terminal=false
-Type=Application
-Categories=Office;
+      sed -e 's/^[[:space:]]*//' <<EOF >~/.local/share/applications/logseq.desktop
+        [Desktop Entry]
+        Encoding=UTF-8
+        Name=Logseq
+        Comment=Logseq
+        Exec=/home/hemen/.local/bin/logseq
+        Icon=/opt/Logseq/resources/app/icon.png
+        Terminal=false
+        Type=Application
+        Categories=Office;
 EOF
       echo "Logseq desktop client installation completed."
       echo ""
@@ -1749,12 +1738,12 @@ EOF
       echo ""
       echo "Installing Drawio desktop client..."
       # Get latest github release tag or version but printing the redirection url for the latest relese
-      version=$(curl -Ls -o /dev/null -w %{url_effective} https://github.com/jgraph/drawio-desktop/releases/latest | rev | cut -d '/' -f 1 | rev)
+      version=$(curl -Ls -o /dev/null -w '%{url_effective}' https://github.com/jgraph/drawio-desktop/releases/latest | rev | cut -d '/' -f 1 | rev)
       mkdir -p /tmp/drawio
-      pushd /tmp/drawio
+      pushd /tmp/drawio || exit
       curl -L "https://github.com/jgraph/drawio-desktop/releases/download/${version}/drawio-amd64-${version:1}.deb" -o drawio.deb
       sudo dpkg -i drawio.deb
-      popd
+      popd || exit
       unset version
       rm -rf /tmp/drawio
       echo "Drawio desktop client installation completed."
@@ -1764,13 +1753,13 @@ EOF
       echo ""
       echo "Installing Obsidian - Personal Knowledge Management...."
       mkdir -p /tmp/obsidian
-      pushd /tmp/obsidian
+      pushd /tmp/obsidian || exit
       # download_url="$(curl -s https://api.github.com/repos/obsidianmd/obsidian-releases/releases/latest | grep -o -E -i -m 1 "https://.+?/obsidian_.+?_amd64.deb")"
       version="1.13.7"
       download_url="https://github.com/obsidianmd/obsidian-releases/releases/download/v${version}/obsidian_${version}_amd64.deb"
       curl -L "${download_url}" --output obsidian.deb
       sudo dpkg -i obsidian.deb
-      popd
+      popd || exit
       unset version
       rm -rf /tmp/obsidian
       echo "Obsidian installation completed."
@@ -1780,14 +1769,14 @@ EOF
       echo ""
       echo "Installing Handy - Speech to Text transcription...."
       mkdir -p /tmp/handy
-      pushd /tmp/handy
+      pushd /tmp/handy || exit
       # Install depencencies
       sudo apt install -y libgtk-layer-shell0 libopenblas0-pthread libopenblas0
       # Get latest github release tag or version but printing the redirection url for the latest relese
       download_url="$(curl -s https://api.github.com/repos/cjpais/handy/releases/latest | grep -o -E -i -m 1 "https://.+?/Handy_.+?_amd64.deb")"
       curl -L "${download_url}" --output handy.deb
       sudo apt install -y ./handy.deb
-      popd
+      popd || exit
       unset download_url
       rm -rf /tmp/handy
       echo "Handy installation completed."
@@ -1796,11 +1785,11 @@ EOF
     prd006)
       echo "Installing OpenWhispr- Speech to Text transcription...."
       mkdir -p /tmp/openwhispr
-      pushd /tmp/openwhispr
+      pushd /tmp/openwhispr || exit
       download_url="$(curl -s https://api.github.com/repos/OpenWhispr/openwhispr/releases/latest | grep -o -E -i -m 1 "https://.+?/OpenWhispr-.+?-linux-amd64.deb")"
       curl -L "${download_url}" --output openwhispr.deb
       sudo apt install -y ./openwhispr.deb
-      popd
+      popd || exit
       unset download_url
       rm -rf /tmp/openwhispr
       echo "OpenWhispr installation completed."
@@ -1810,10 +1799,10 @@ EOF
       echo ""
       echo "Installing Mailspring...."
       mkdir -p /tmp/mailspring
-      pushd /tmp/mailspring
+      pushd /tmp/mailspring || exit
       curl -L https://updates.getmailspring.com/download?platform=linuxDeb --output mailspring.deb
       sudo dpkg -i mailspring.deb
-      popd
+      popd || exit
       rm -rf /tmp/mailspring
       echo "Mailspring installation completed."
       echo ""
@@ -1824,10 +1813,10 @@ EOF
       sudo apt remove gnome-calendar
       echo "Installing Minetime/Morgen...."
       mkdir -p /tmp/minetime
-      pushd /tmp/minetime
+      pushd /tmp/minetime || exit
       curl -L https://dl.todesktop.com/210203cqcj00tw1/linux/deb/x64 --output minetime.deb
       sudo dpkg -i minetime.deb
-      popd
+      popd || exit
       rm -rf /tmp/minetime
       echo "Minetime/Morgen installation completed."
       echo ""
@@ -1836,11 +1825,11 @@ EOF
       echo ""
       echo "Installing Slack...."
       mkdir -p /tmp/slack
-      pushd /tmp/slack
+      pushd /tmp/slack || exit
       version="4.52.155"
       curl -L "https://downloads.slack-edge.com/desktop-releases/linux/x64/${version}/slack-desktop-${version}-amd64.deb" --output slack.deb
       sudo apt install ./slack.deb
-      popd
+      popd || exit
       unset version
       rm -rf /tmp/slack
       echo "Slack installation completed."
@@ -1850,7 +1839,7 @@ EOF
       echo ""
       echo "Installing zoom meeting app...."
       mkdir -p /tmp/zoom
-      pushd /tmp/zoom
+      pushd /tmp/zoom || exit
       # To download older versions of zoom
       # Get the full version number from https://support.zoom.us/hc/en-us/articles/205759689-New-Updates-For-Linux
       version="7.1.5.4332" # 5.10 has a bug on linux, video does not work
@@ -1858,7 +1847,7 @@ EOF
       # Latest version (5.10) has a bug on linux, video does not work
       #curl -L https://zoom.us/client/latest/zoom_amd64.deb --output zoom.deb
       sudo apt install ./zoom.deb
-      popd
+      popd || exit
       unset version
       #rm -rf /tmp/zoom
       echo "Zoom installation completed."
@@ -1870,10 +1859,10 @@ EOF
       echo ""
       echo "Installing MS Teams...."
       mkdir -p /tmp/msteams
-      pushd /tmp/msteams
+      pushd /tmp/msteams || exit
       curl -L "https://go.microsoft.com/fwlink/p/?LinkID=2112886&clcid=0x409&culture=en-us&country=US" --output teams.deb
       sudo apt install ./teams.deb
-      popd
+      popd || exit
       rm -rf /tmp/msteams
       echo "MS Teams installation completed."
       echo ""
@@ -1882,12 +1871,12 @@ EOF
       echo ""
       echo "Installing Libreoffice...."
       mkdir -p /tmp/libreoffice
-      pushd /tmp/libreoffice
+      pushd /tmp/libreoffice || exit
       version="26.8.0"
       curl -L "https://download.documentfoundation.org/libreoffice/stable/${version}/deb/x86_64/LibreOffice_${version}_Linux_x86-64_deb.tar.gz" --output libreoffice.tar.gz
       tar zxvf libreoffice.tar.gz --skip-components=1
       sudo dpkg -i DEBS/*.deb
-      popd
+      popd || exit
       rm -rf /tmp/libreoffice
       echo "Libreoffice installation completed."
       echo ""
@@ -1896,11 +1885,11 @@ EOF
       echo ""
       echo "Installing PDFsam basic...."
       mkdir -p /tmp/pdfsamb
-      pushd /tmp/pdfsamb
-      version=$(curl -Ls -o /dev/null -w %{url_effective} https://github.com/torakiki/pdfsam/releases/latest | rev | cut -d '/' -f 1 | rev)
-      curl -L  "https://github.com/torakiki/pdfsam/releases/download/${version}/pdfsam_${version:1}-1_amd64.deb" --output pdfsam.deb
+      pushd /tmp/pdfsamb || exit
+      version=$(curl -Ls -o /dev/null -w '%{url_effective}' https://github.com/torakiki/pdfsam/releases/latest | rev | cut -d '/' -f 1 | rev)
+      curl -L "https://github.com/torakiki/pdfsam/releases/download/${version}/pdfsam_${version:1}-1_amd64.deb" --output pdfsam.deb
       sudo dpkg -i pdfsam.deb
-      popd
+      popd || exit
       unset version
       rm -rf /tmp/pdfsamb
       echo "PDFsam installation completed. "
@@ -1978,15 +1967,15 @@ EOF
       echo "Peek Installation completed."
       echo ""
       ;;
-    med021)
+    med022)
       echo ""
       echo "Installing Video Download Helper Companion app ...."
       mkdir -p /tmp/videodownloadhelper
-      pushd /tmp/videodownloadhelper
+      pushd /tmp/videodownloadhelper || exit
       curl -L https://github.com/aclap-dev/vdhcoapp/releases/latest/download/vdhcoapp-linux-x86_64.deb --output vdhcoapp.deb
       sudo apt install ./vdhcoapp.deb
       sudo apt install mediainfo-gui
-      popd
+      popd || exit
       rm -rf /tmp/lw
       echo "Video Downloadhelper Companion app Installation completed."
       echo ""
@@ -2004,11 +1993,11 @@ EOF
       echo ""
       echo "Installing lightworks...."
       mkdir -p /tmp/lw
-      pushd /tmp/lw
+      pushd /tmp/lw || exit
       curl -L https://cdn.lwks.com/releases/latest/lightworks_linux_deb.deb --output lw.deb
       sudo apt install ./lw.deb
       sudo apt install mediainfo-gui
-      popd
+      popd || exit
       rm -rf /tmp/lw
       echo "Lightworks installation completed. "
       echo ""
@@ -2017,53 +2006,49 @@ EOF
       echo ""
       echo "Installing Shotcut Video Editor...."
       mkdir -p /tmp/shotcut
-      pushd /tmp/shotcut
+      pushd /tmp/shotcut || exit
       curl -L https://github.com/mltframework/shotcut/releases/download/v25.08.16/shotcut-linux-x86_64-250816.txz --output shotcut.txz
       curl -L https://www.shotcut.org/assets/img/media/shotcut-logo-640x640.png --output icon.png
       tar -xf shotcut.txz && mv icon.png Shotcut && sudo mv Shotcut /opt
-      cat <<EOF > /opt/Shotcut/Shotcut.desktop
-[Desktop Entry]
-Version=1.0
-Name=Shotcut
-Comment=Video editor
-Exec=/opt/Shotcut/Shotcut.app/shotcut "%F"
-Icon=/opt/Shotcut/icon.png
-Terminal=false
-Type=Application
-Categories=AudioVideo;AudioVideoEditing;
+      sed -e 's/^[[:space:]]*//' <<EOF >/opt/Shotcut/Shotcut.desktop
+        [Desktop Entry]
+        Version=1.0
+        Name=Shotcut
+        Comment=Video editor
+        Exec=/opt/Shotcut/Shotcut.app/shotcut "%F"
+        Icon=/opt/Shotcut/icon.png
+        Terminal=false
+        Type=Application
+        Categories=AudioVideo;AudioVideoEditing;
 EOF
       ln -s /opt/Shotcut/Shotcut.desktop "${HOME}"/.local/share/applications
-      popd
+      popd || exit
       rm -rf /tmp/shotcut
       echo "Shotcut completed. "
       echo ""
       ;;
-    *)
-      ;;
+    *) ;;
+
   esac
 done
 
 # Allow to review the changes before dialog
-read -s -p 'Press Enter to continue ..'
+read -rsp 'Press Enter to continue ..'
 
 # Run fixbroken install?
-dialog --title "Fix Broken? " \
-  --yesno "Do you want to run apt --fix-broken install ?" 8 45
-if [[ "$?" -eq 0 ]]; then
+if dialog --title "Fix Broken? " --yesno "Do you want to run apt --fix-broken install ?" 8 45; then
   clear
   echo ">>> Fixing broken install applications ...."
   sudo apt --fix-broken -y install
-  read -s -p 'Press Enter to continue ..'
+  read -rsp 'Press Enter to continue ..'
 fi
 
 # Check if autoremove is needed
-dialog --title "Auto Remove? " \
-  --yesno "Do you want to run apt auto-remove ?" 8 45
-if [[ "$?" -eq 0 ]]; then
+if dialog --title "Auto Remove? " --yesno "Do you want to run apt auto-remove ?" 8 45; then
   clear
   echo ">>> Removing unwanted applications ...."
   sudo apt auto-remove -y
-  read -s -p 'Press Enter to continue ..'
+  read -rsp 'Press Enter to continue ..'
 fi
 
 # finally clear everything
