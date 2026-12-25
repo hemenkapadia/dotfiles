@@ -4,7 +4,7 @@
 # This script downloads binary assets from GitHub Releases using the dra tool
 # and installs them to ~/.local/bin
 
-# set -x  # Uncomment to debug script
+# set -x	# Uncomment to debug script
 
 # Colors for output
 RED='\033[0;31m'
@@ -16,347 +16,396 @@ NC='\033[0m' # No Color
 USER_INSTALL_DIR="$HOME/.local/bin"
 SYSTEM_INSTALL_DIR="/usr/local/bin"
 DRA_REPO="devmatteini/dra"
-DRA_VERSION="latest"  # or specify a version like "0.6.2"
+DRA_VERSION="latest" # or specify a version like "0.6.2"
 
 # Set OS and ARCH
 OS=$(uname -s | tr '[:upper:]' '[:lower:]')
 ARCH=$(uname -m)
 case $ARCH in
-    x86_64)
-        ARCH="x86_64"
-        ;;
-    aarch64|arm64)
-        ARCH="aarch64"
-        ;;
-    armv7l)
-        ARCH="armv7"
-        ;;
-    *)
-        echo -e "${RED}Unsupported architecture: $ARCH${NC}"
-        exit 1
-        ;;
+  x86_64)
+    ARCH="x86_64"
+    ;;
+  aarch64 | arm64)
+    ARCH="aarch64"
+    ;;
+  armv7l)
+    ARCH="armv7"
+    ;;
+  *)
+    echo -e "${RED}Unsupported architecture: $ARCH${NC}"
+    exit 1
+    ;;
 esac
 
 # Ensure ~/.local/bin exists
 ensure_user_install_dir() {
-    if [ ! -d "$USER_INSTALL_DIR" ]; then
-        echo -e "${YELLOW}Creating directory: $USER_INSTALL_DIR${NC}"
-        mkdir -p "$USER_INSTALL_DIR"
-    fi
+  if [ ! -d "$USER_INSTALL_DIR" ]; then
+    echo -e "${YELLOW}Creating directory: $USER_INSTALL_DIR${NC}"
+    mkdir -p "$USER_INSTALL_DIR"
+  fi
 
-    # Add to PATH if not already there
-    if [[ ":$PATH:" != *":$USER_INSTALL_DIR:"* ]]; then
-        echo -e "${YELLOW}Note: $USER_INSTALL_DIR is not in your PATH${NC}"
-        echo -e "${YELLOW}Add this line to your ~/.bashrc or ~/.zshrc:${NC}"
-        echo -e "${GREEN}export PATH=\"\$HOME/.local/bin:\$PATH\"${NC}"
-    fi
+  # Add to PATH if not already there
+  if [[ ":$PATH:" != *":$USER_INSTALL_DIR:"* ]]; then
+    echo -e "${YELLOW}Note: $USER_INSTALL_DIR is not in your PATH${NC}"
+    echo -e "${YELLOW}Add this line to your ~/.bashrc or ~/.zshrc:${NC}"
+    echo -e "${GREEN}export PATH=\"\$HOME/.local/bin:\$PATH\"${NC}"
+  fi
 }
 
 # Install GitHub CLI and authenticate
 install_gh_cli() {
-    echo -n "Checking for GitHub CLI: "
-    if command -v gh &> /dev/null; then
-        echo -e "${GREEN}GitHub CLI is already installed${NC}"
-        return 0
-    fi
-
-    echo -e "${YELLOW}GitHub CLI not found. Proceeding to install it...${NC}"
-    mkdir -p /tmp/ghcli
-    pushd /tmp/ghcli
-    download_url="$(curl -s https://api.github.com/repos/cli/cli/releases/latest | grep -o -E -i -m 1 "https://.+?/gh_.+?_linux_amd64.deb")"
-    curl -sL "${download_url}" -o gh.deb
-    sudo dpkg -i gh.deb
-    popd
-    rm -rf /tmp/ghcli
-    echo -e "${GREEN}GitHub CLI installed successfully.${NC}"
+  echo -en "Checking for GitHub CLI installation: "
+  if command -v gh &>/dev/null; then
+    echo -e "${GREEN}GitHub CLI is already installed${NC}"
+    return 0
+  fi
+  # Install GitHub CLI
+  echo -e "GitHub CLI not found. Proceeding to install it..."
+  mkdir -p /tmp/ghcli
+  pushd /tmp/ghcli || exit 1
+  download_url="$(curl -s https://api.github.com/repos/cli/cli/releases/latest | grep -o -E -i -m 1 "https://.+?/gh_.+?_linux_amd64.deb")"
+  curl -sL "${download_url}" -o gh.deb
+  sudo dpkg -i gh.deb
+  popd || exit 1
+  rm -rf /tmp/ghcli
+  echo -e "${GREEN}GitHub CLI installed successfully.${NC}"
 }
 
 # Install dra tool
 install_dra() {
-    echo -n "Checking for dra tool: "
-    if command -v dra &> /dev/null; then
-        echo -e "${GREEN}dra is already installed${NC}"
-        return 0
+  echo -en "Checking for dra installation: "
+  if command -v dra &>/dev/null; then
+    echo -e "${GREEN}dra is already installed${NC}"
+    return 0
+  fi
+  # Install dra
+  echo -e "dra not found. Proceeding to install it."
+  if [ "$DRA_VERSION" = "latest" ]; then
+    RELEASE_URL="https://github.com/$DRA_REPO/releases/latest"
+    # Get the actual latest version
+    ACTUAL_VERSION=$(curl -H "Authorization: Bearer $(gh auth token)" -sSfL "$RELEASE_URL" | grep -i "location:" | grep -oP 'tag/\K[^[:space:]]+' | tr -d '\r')
+    if [ -z "$ACTUAL_VERSION" ]; then
+      echo -e "${RED}Failed to determine latest dra version${NC}"
+      exit 1
     fi
+  else
+    ACTUAL_VERSION="$DRA_VERSION"
+  fi
 
-    echo -e "${YELLOW}dra not found. Proceeding to install it...${NC}"
+  # Download dra binary
+  DRA_FILENAME="dra-${ACTUAL_VERSION}-${ARCH}-unknown-${OS}-gnu.tar.gz"
+  DRA_URL="https://github.com/$DRA_REPO/releases/download/${ACTUAL_VERSION}/${DRA_FILENAME}"
 
-    # Construct download URL for dra
-    if [ "$DRA_VERSION" = "latest" ]; then
-        RELEASE_URL="https://github.com/$DRA_REPO/releases/latest"
-        # Get the actual latest version
-        ACTUAL_VERSION=$(curl -H "Authorization: Bearer $(gh auth token)" -sSfL "$RELEASE_URL" | grep -i "location:" | grep -oP 'tag/\K[^[:space:]]+' | tr -d '\r')
-        if [ -z "$ACTUAL_VERSION" ]; then
-            echo -e "${RED}Failed to determine latest dra version${NC}"
-            exit 1
-        fi
-    else
-        ACTUAL_VERSION="$DRA_VERSION"
-    fi
+  echo -e "Downloading from: $DRA_URL"
 
-    # Download dra binary
-    DRA_FILENAME="dra-${ACTUAL_VERSION}-${ARCH}-unknown-${OS}-gnu.tar.gz"
-    DRA_URL="https://github.com/$DRA_REPO/releases/download/${ACTUAL_VERSION}/${DRA_FILENAME}"
+  TMP_DIR=$(mktemp -d)
+  pushd "$TMP_DIR" || exit 1
 
-    echo -e "${YELLOW}Downloading from: $DRA_URL${NC}"
-
-    TMP_DIR=$(mktemp -d)
-    cd "$TMP_DIR"
-
-    if ! curl -H "Authorization: Bearer $(gh auth token)" -fsSLfL -o "$DRA_FILENAME" "$DRA_URL"; then
-        echo -e "${RED}Failed to download dra${NC}"
-        rm -rf "$TMP_DIR"
-        exit 1
-    fi
-
-    # Extract and install
-    tar -xzf "$DRA_FILENAME" --strip-components=1
-    chmod +x dra
-    sudo mv dra "$SYSTEM_INSTALL_DIR/"
-
-    # Cleanup
-    cd - > /dev/null
+  if ! curl -H "Authorization: Bearer $(gh auth token)" -fsSLfL -o "$DRA_FILENAME" "$DRA_URL"; then
+    echo -e "${RED}Failed to download dra${NC}"
     rm -rf "$TMP_DIR"
+    exit 1
+  fi
 
-    # Install bash completion
-    create_bash_completion "dra"
-    echo -e "${GREEN}dra installed successfully to $SYSTEM_INSTALL_DIR/dra${NC}"
+  # Extract and install
+  tar -xzf "$DRA_FILENAME" --strip-components=1
+  chmod +x dra
+  sudo mv dra "$SYSTEM_INSTALL_DIR/"
+
+  # Cleanup
+  popd || exit 1
+  rm -rf "$TMP_DIR"
+
+  # Install bash completion
+  create_bash_completion "dra"
+  echo -e "${GREEN}dra installed successfully to $SYSTEM_INSTALL_DIR/dra${NC}"
 }
 
 # Function to download and install a binary from a GitHub repository
 download_github_binary() {
-    local repo="$1"
-    local select_pattern="$2" # Set x86_64 by default
-    if [ "$ARCH" = "aarch64" ]; then
-        select_pattern="$3"
-    fi
-    local install_file_name="$4"
-    local version="${5:-latest}"
-    local install_for="${6:-user}"
+  local repo="$1"
+  local select_pattern="$2" # Set x86_64 by default
+  if [ "$ARCH" = "aarch64" ]; then
+    select_pattern="$3"
+  fi
+  local install_file_name="$4"
+  local version="${5:-latest}"
+  local install_for="${6:-user}"
 
-    if [ -z "$repo" ]; then
-        echo -e "${RED}Error: Repository name is required (format: username/project)${NC}"
-        return 1
-    fi
+  if [ -z "$repo" ]; then
+    echo -e "${RED}Error: Repository name is required (format: username/project)${NC}"
+    return 1
+  fi
 
-    echo -e "${YELLOW}Downloading ${install_file_name} version ${version} for ${OS}/${ARCH} from ${repo}...${NC}"
+  echo -e "Downloading ${install_file_name} version ${version} for ${OS}/${ARCH} from ${repo}."
 
-    if [ "$install_for" = "system" ]; then
-        sudo dra download -s "$select_pattern" -t "$version" --output "$SYSTEM_INSTALL_DIR/$install_file_name" -I "$install_file_name" "$repo"
-    else
-        dra download -s "$select_pattern" -t "$version" --output "$USER_INSTALL_DIR/$install_file_name" -I "$install_file_name" "$repo"
-    fi
+  if [ "$install_for" = "system" ]; then
+    sudo dra download -s "$select_pattern" -t "$version" --output "$SYSTEM_INSTALL_DIR/$install_file_name" -I "$install_file_name" "$repo"
+  else
+    dra download -s "$select_pattern" -t "$version" --output "$USER_INSTALL_DIR/$install_file_name" -I "$install_file_name" "$repo"
+  fi
 
-    # Create bash completion for the downloaded tool
-    create_bash_completion "$install_file_name"
+  # Create bash completion for the downloaded tool
+  create_bash_completion "$install_file_name"
 }
 
 # Create bash completion script for downloaded tools
 create_bash_completion() {
-    local tool_name="$1"
+  local tool_name="$1"
+  case $tool_name in
+    "dra" | "chezmoi" | "caddy" | "sops" | "gopass" | "grype" | "syft" | "trivy" | "godap" | "lazygit" | "yq" | "k0s" | "k0sctl" | "k9s" | "kubestr" | "beans")
+      if [ ! -f "${HOME}/.local/share/bash-completion/completions/$tool_name" ]; then
+        command -v $tool_name &>/dev/null && $tool_name completion bash >"${HOME}/.local/share/bash-completion/completions/$tool_name" &&
+          echo -e "${GREEN}Bash completion for $tool_name installed successfully${NC}"
+      fi
+      ;;
+    "bat")
+      if [ ! -f "${HOME}/.local/share/bash-completion/completions/$tool_name" ]; then
+        command -v $tool_name &>/dev/null && $tool_name --completion bash >"${HOME}/.local/share/bash-completion/completions/$tool_name" &&
+          echo -e "${GREEN}Bash completion for $tool_name installed successfully${NC}"
+      fi
+      ;;
+    "jactionlint")
+      if [ ! -f "${HOME}/.local/share/bash-completion/completions/$tool_name" ]; then
+        command -v $tool_name &>/dev/null && $tool_name --completion=bash >"${HOME}/.local/share/bash-completion/completions/$tool_name" &&
+          echo -e "${GREEN}Bash completion for $tool_name installed successfully${NC}"
+      fi
+      ;;
+    "starship")
+      if [ ! -f "${HOME}/.local/share/bash-completion/completions/$tool_name" ]; then
+        command -v $tool_name &>/dev/null && $tool_name completions bash >"${HOME}/.local/share/bash-completion/completions/$tool_name" &&
+          echo -e "${GREEN}Bash completion for $tool_name installed successfully${NC}"
+      fi
+      ;;
+    "zellij")
+      if [ ! -f "${HOME}/.local/share/bash-completion/completions/$tool_name" ]; then
+        command -v $tool_name &>/dev/null && $tool_name setup --generate-completion bash >"${HOME}/.local/share/bash-completion/completions/$tool_name" &&
+          echo -e "${GREEN}Bash completion for $tool_name installed successfully${NC}"
+      fi
+      ;;
+  esac
+}
+
+# Get installed version of the binray file
+get_installed_version() {
+  local tool_name="$1"
+  if command -v "$tool_name" &>/dev/null; then
     case $tool_name in
-        "dra"|"chezmoi"|"caddy"|"sops"|"gopass"|"grype"|"syft"|"trivy"|"godap"|"lazygit"|"yq"|"k0s"|"k0sctl"|"k9s"|"kubestr"|"beans")
-            if [ ! -f "${HOME}/.local/share/bash-completion/completions/$tool_name" ]; then
-                command -v $tool_name &>/dev/null && $tool_name completion bash > "${HOME}/.local/share/bash-completion/completions/$tool_name" && \
-                echo -e "${GREEN}Bash completion for $tool_name installed successfully${NC}"
-            fi
-            ;;
-        "bat")
-            if [ ! -f "${HOME}/.local/share/bash-completion/completions/$tool_name" ]; then
-                command -v $tool_name &>/dev/null && $tool_name --completion bash > "${HOME}/.local/share/bash-completion/completions/$tool_name" && \
-                echo -e "${GREEN}Bash completion for $tool_name installed successfully${NC}"
-            fi
-            ;;
-        "jactionlint")
-            if [ ! -f "${HOME}/.local/share/bash-completion/completions/$tool_name" ]; then
-                command -v $tool_name &>/dev/null && $tool_name --completion=bash > "${HOME}/.local/share/bash-completion/completions/$tool_name" && \
-                echo -e "${GREEN}Bash completion for $tool_name installed successfully${NC}"
-            fi
-            ;;
-        "starship")
-            if [ ! -f "${HOME}/.local/share/bash-completion/completions/$tool_name" ]; then
-                command -v $tool_name &>/dev/null && $tool_name completions bash > "${HOME}/.local/share/bash-completion/completions/$tool_name" && \
-                echo -e "${GREEN}Bash completion for $tool_name installed successfully${NC}"
-            fi
-            ;;
-        "zellij")
-            if [ ! -f "${HOME}/.local/share/bash-completion/completions/$tool_name" ]; then
-                command -v $tool_name &>/dev/null && $tool_name setup --generate-completion bash > "${HOME}/.local/share/bash-completion/completions/$tool_name" && \
-                echo -e "${GREEN}Bash completion for $tool_name installed successfully${NC}"
-            fi
-            ;;
+      "zig-wol" | "godap" | "beans" | "k9s" | "k0sctl")
+        version=$("$tool_name" version 2>&1 | grep -oE 'v?[0-9]+\.[0-9]+\.?[0-9]+' | head -n 1)
+        ;;
+      "nv-monitor" | "demo-load")
+        version=$(nv-monitor -v 2>&1 | grep -oE 'v?[0-9]+\.[0-9]+\.?[0-9]+' | head -n 1)
+        ;;
+      "cfssl" | "cfssljson" | "cfssl-certinfo" | "cfssl-newkey" | "cfssl-scan" | "cfssl-bundle" | "mkbundle" | "multirootca")
+        version=$(cfssl version 2>&1 | grep -oE 'v?[0-9]+\.[0-9]+\.?[0-9]+' | head -n 1)
+        ;;
+      "zot" | "zli" | "zb" | "zxp")
+        version=$(zot --version 2>&1 | grep -oE 'v[0-9]+\.[0-9]+\.?[0-9]+' | head -n 1)
+        ;;
+      "k0s")
+        version=$("$tool_name" version 2>&1 | grep -oE 'v?[0-9]+\.[0-9]+\.?[0-9]+.+' | head -n 1)
+        ;;
+      "kubestr")
+        version="v0.4.49"
+        ;;
+      *)
+        version=$("$tool_name" --version 2>&1 | grep -oE 'v?[0-9]+\.[0-9]+\.?[0-9]+' | head -n 1)
+        ;;
     esac
+    # If version does not start with 'v', prepend 'v' to it
+    if [[ ! "$version" =~ ^v ]]; then
+      version="v$version"
+    fi
+    echo "$version"
+  else
+    echo "not_installed"
+  fi
 }
 
 # Main execution
 main() {
-    echo -e "${GREEN}=== GitHub Release Downloader ===${NC}"
+  echo -e "${GREEN}=== GitHub Release Downloader ===${NC}"
 
-    # Ensure Bash completion directory exists
-    mkdir -p "${HOME}/.local/share/bash-completion/completions"
+  # Ensure Bash completion directory exists
+  mkdir -p "${HOME}/.local/share/bash-completion/completions"
 
-    # Ensure install directory exists
-    ensure_user_install_dir
+  # Ensure install directory exists
+  ensure_user_install_dir
 
-    # Install GitHub CLI and authenticate
-    install_gh_cli
+  # Install GitHub CLI and authenticate
+  install_gh_cli
 
-    # If gh auth token is empty, authenticate with GitHub CLI
-    echo -n "Checking for GitHub CLI authentication: "
-    if [ -z "$(gh auth token)" ]; then
-        echo -n "Authenticating with GitHub CLI:"
-        gh auth login --hostname github.com --git-protocol https --web
-    else
-        echo -e "${GREEN}GitHub CLI is already authenticated${NC}"
-    fi
+  # If gh auth token is empty, authenticate with GitHub CLI
+  echo -en "Checking for GitHub CLI authentication: "
+  if [ -z "$(gh auth token)" ]; then
+    echo -n "Authenticating with GitHub CLI:"
+    gh auth login --hostname github.com --git-protocol https --web
+  else
+    echo -e "${GREEN}GitHub CLI is already authenticated${NC}"
+  fi
 
-    # Install dra if not present
-    install_dra
+  # Install dra if not present
+  install_dra
 
-    # Array of GitHub repositories to download binaries from in the format
-    # Format: "username/project select_pattern_x86_64 select_patterhn_aarch64 install_file_name"
-    # where
-    # username/project: GitHub repository in the format "username/project"
-    # select_pattern_x86_64: output of command `dra untag username/project` and select the asset pattern
-    # select_pattern_aarch64: output of command `dra untag username/project` and select the asset pattern
-    # install_file_name: name to save the binary as (e.g., "kubectl")
-    # version: Optional, default is latest, else use Github release tag.
-    # install_dir: Optional, only possible values: user(default) or system.
-    #   for user, the binary is installed in `~/.local/bin` and
-    #   for system, the binary is installed in `/usr/local/bin`
-    REPOS=(
-        # Productivity Tools
-        "twpayne/chezmoi chezmoi-linux-amd64 chezmoi_{tag}_linux_arm64.tar.gz chezmoi v2.73.1"
-        # System Tools/Utilities
-        "rktr1998/zig-wol zwol-x86_64-linux.tar.gz zwol-aarch64-linux.tar.gz zig-wol v0.7.1"
-        "sharkdp/bat bat-v{tag}-x86_64-unknown-linux-gnu.tar.gz bat-v{tag}-aarch64-unknown-linux-gnu.tar.gz bat v0.26.1"
-        "ericchiang/pup pup_v{tag}_linux_amd64.zip pup_v{tag}_linux_arm64.zip pup v0.4.0"
-        "justjanne/powerline-go powerline-go-linux-amd64 powerline-go-linux-arm64 powerline-go v1.26"
-        "zellij-org/zellij zellij-no-web-x86_64-unknown-linux-musl.tar.gz zellij-no-web-aarch64-unknown-linux-musl.tar.gz zellij v0.44.2"
-        "starship/starship starship-x86_64-unknown-linux-gnu.tar.gz starship-aarch64-unknown-linux-musl.tar.gz starship v1.26.0"
-        "wentbackward/nv-monitor nv-monitor-linux-amd64 nv-monitor-linux-arm64 nv-monitor v1.14.0"
-        "wentbackward/nv-monitor demo-load-linux-amd64 demo-load-linux-arm64 demo-load v1.14.0"
-        "kryptic-sh/gpur gpur-v{tag}-x86_64-unknown-linux-gnu.tar.gz gpur-v{tag}-aarch64-unknown-linux-gnu.tar.gz gpur v0.13.7"
-        # HTTP Servers
-        "m3ng9i/ran ran_linux_amd64.zip ran_linux_arm64.zip ran v0.1.6"
-        "caddyserver/caddy caddy_{tag}_linux_amd64.tar.gz caddy_{tag}_linux_arm64.tar.gz caddy v2.11.7"
-        "nlink-jp/markdown-viewer mdv-v{tag}-linux-amd64.tar.gz mdv-v{tag}-linux-arm64.tar.gz mdv v1.4.0"
-        # Security Tools
-        "FiloSottile/age age-v{tag}-linux-amd64.tar.gz age-v{tag}-linux-arm64.tar.gz age v1.3.2"
-        "getsops/sops sops-v{tag}.linux.amd64 sops-v{tag}.linux.arm64 sops v3.13.3"
-        "gopasspw/gopass gopass-{tag}-linux-amd64.tar.gz gopass-{tag}-linux-arm64.tar.gz gopass v1.17.4"
-        "anchore/grype grype_{tag}_linux_amd64.tar.gz grype_{tag}_linux_arm64.tar.gz grype v0.120.1"
-        "anchore/syft syft_{tag}_linux_amd64.tar.gz syft_{tag}_linux_arm64.tar.gz syft v1.54.1"
-        "aquasecurity/trivy trivy_{tag}_Linux-64bit.tar.gz trivy_{tag}_Linux-ARM64.tar.gz trivy v0.75.0"
-        "cloudflare/cfssl cfssl-bundle_{tag}_linux_amd64 cfssl-bundle_{tag}_linux_arm64 cfssl-bundle v1.7.1"
-        "cloudflare/cfssl cfssl-certinfo_{tag}_linux_amd64 cfssl-certinfo_{tag}_linux_arm64 cfssl-certinfo v1.7.1"
-        "cloudflare/cfssl cfssl-newkey_{tag}_linux_amd64 cfssl-newkey_{tag}_linux_arm64 cfssl-newkey v1.7.1"
-        "cloudflare/cfssl cfssl-scan_{tag}_linux_amd64 cfssl-scan_{tag}_linux_arm64 cfssl-scan v1.7.1"
-        "cloudflare/cfssl cfssljson_{tag}_linux_amd64 cfssljson_{tag}_linux_arm64 cfssljson v1.7.1"
-        "cloudflare/cfssl cfssl_{tag}_linux_amd64 cfssl_{tag}_linux_arm64 cfssl v1.7.1"
-        "cloudflare/cfssl mkbundle_{tag}_linux_amd64 mkbundle_{tag}_linux_arm64 mkbundle v1.7.1"
-        "cloudflare/cfssl multirootca_{tag}_linux_amd64 multirootca_{tag}_linux_arm64 multirootca v1.7.1"
-        "FiloSottile/mkcert mkcert-v{tag}-linux-amd64 mkcert-v{tag}-linux-arm64 mkcert v1.4.4"
-        "macmod/godap godap-v{tag}-linux-amd64.tar.gz godap-v{tag}-linux-arm64.tar.gz godap v2.12.2"
-        # Development, git and diff tools
-        "Wilfred/difftastic difft-{tag}-x86_64-unknown-linux-gnu.tar.gz difft-{tag}-aarch64-unknown-linux-gnu.tar.gz difft 0.71.0"
-        "jesseduffield/lazygit lazygit_{tag}_linux_x86_64.tar.gz lazygit_{tag}_linux_arm64.tar.gz lazygit v0.66.1"
-        "jesseduffield/lazydocker lazydocker_{tag}_Linux_x86_64.tar.gz lazydocker_{tag}_Linux_arm64.tar.gz lazydocker v0.25.2"
-        "isacikgoz/gitbatch gitbatch_{tag}_linux_amd64.tar.gz gitbatch_{tag}_linux_arm64.tar.gz gitbatch v0.6.1"
-        "hmans/beans beans_Linux_x86_64.tar.gz beans_Linux_arm64.tar.gz beans v0.4.2"
-        "jdx/jactionlint jactionlint_{tag}_linux_amd64.tar.gz jactionlint_{tag}_linux_arm64.tar.gz jactionlint v2.7.0"
-        # JSON/YAML/Data Tools
-        "antonmedv/fx fx_linux_amd64 fx_linux_arm64 fx 40.0.0"
-        "PaulJuliusMartinez/jless jless-v{tag}-x86_64-unknown-linux-gnu.zip jless-v{tag}-arm64-unknown-linux-gnu.zip jless v0.9.0"
-        "jqlang/jq jq-linux-amd64 jq-linux-arm64 jq jq-1.8.2"
-        "mikefarah/yq yq_linux_amd64 yq_linux_amd64 yq v4.54.1"
-        # Container Tools
-        # "containers/podman podman-remote-static-linux_amd64.tar.gz podman-remote-static-linux_arm64.tar.gz podman v5.8.2"
-        "project-zot/zot zb-linux-amd64 zb-linux-arm64 zb v2.1.22"
-        "project-zot/zot zli-linux-amd64 zli-linux-arm64 zli v2.1.22"
-        "project-zot/zot zot-linux-amd64 zot-linux-arm64 zot v2.1.22"
-        "project-zot/zot zxp-linux-amd64 zxp-linux-arm64 zxp v2.1.22"
-        "opencontainers/umoci umoci.linux.amd64 umoci.linux.arm64 umoci v0.6.0"
-        "wagoodman/dive dive_{tag}_linux_amd64.tar.gz dive_{tag}_linux_arm64.tar.gz dive v0.13.1"
-        # Infrastructure as Code
-        "openbao/openbao openbao_{tag}_linux_amd64.deb openbao_{tag}_linux_arm64.deb bao v2.7.1 system"
-        "opentofu/opentofu tofu_{tag}_amd64.deb tofu_{tag}_arm64.deb tofu v1.13.1 system"
-        "terraform-linters/tflint tflint_linux_amd64.zip tflint_linux_arm64.zip tflint v0.64.0"
-        # Gen AI Tools
-        "AlexsJones/llmfit llmfit-v{tag}-x86_64-unknown-linux-gnu.tar.gz llmfit-v{tag}-aarch64-unknown-linux-gnu.tar.gz llmfit v1.1.17"
-        # Kubernetes Tools
-        "k0sproject/k0s k0s-v{tag}-amd64 k0s-v{tag}-arm64 k0s v1.36.4+k0s.1 system"
-        "k0sproject/k0sctl k0sctl-linux-amd64 k0sctl-linux-arm64 k0sctl v0.33.1"
-        "kubernetes-sigs/krew krew-linux_amd64.tar.gz krew-linux_arm64.tar.gz krew v0.5.0"
-        "derailed/k9s k9s_Linux_amd64.tar.gz k9s_Linux_arm64.tar.gz k9s v0.51.0"
-        "ahmetb/kubectx kubectx_v{tag}_linux_x86_64.tar.gz kubectx_v{tag}_linux_arm64.tar.gz kubectx v0.11.0"
-        "ahmetb/kubectx kubens_v{tag}_linux_x86_64.tar.gz kubens_v{tag}_linux_arm64.tar.gz kubens v0.11.0"
-        "kastenhq/kubestr kubestr_{tag}_Linux_amd64.tar.gz kubestr_{tag}_Linux_arm64.tar.gz kubestr v0.4.49"
-    )
+  # Array of GitHub repositories to download binaries from in the format
+  # Format: "username/project select_pattern_x86_64 select_patterhn_aarch64 install_file_name"
+  # where
+  # username/project: GitHub repository in the format "username/project"
+  # select_pattern_x86_64: output of command `dra untag username/project` and select the asset pattern
+  # select_pattern_aarch64: output of command `dra untag username/project` and select the asset pattern
+  # install_file_name: name to save the binary as (e.g., "kubectl")
+  # version: Optional, default is latest, else use Github release tag.
+  # install_dir: Optional, only possible values: user(default) or system.
+  #		for user, the binary is installed in `~/.local/bin` and
+  #		for system, the binary is installed in `/usr/local/bin`
+  REPOS=(
+    # Productivity Tools
+    "twpayne/chezmoi chezmoi-linux-amd64 chezmoi_{tag}_linux_arm64.tar.gz chezmoi v2.73.1"
+    # System Tools/Utilities
+    "rktr1998/zig-wol zwol-x86_64-linux.tar.gz zwol-aarch64-linux.tar.gz zig-wol v0.7.1"
+    "sharkdp/bat bat-v{tag}-x86_64-unknown-linux-gnu.tar.gz bat-v{tag}-aarch64-unknown-linux-gnu.tar.gz bat v0.26.1"
+    "ericchiang/pup pup_v{tag}_linux_amd64.zip pup_v{tag}_linux_arm64.zip pup v0.4.0"
+    "justjanne/powerline-go powerline-go-linux-amd64 powerline-go-linux-arm64 powerline-go v1.26"
+    "zellij-org/zellij zellij-no-web-x86_64-unknown-linux-musl.tar.gz zellij-no-web-aarch64-unknown-linux-musl.tar.gz zellij v0.44.2"
+    "starship/starship starship-x86_64-unknown-linux-gnu.tar.gz starship-aarch64-unknown-linux-musl.tar.gz starship v1.26.0"
+    "wentbackward/nv-monitor nv-monitor-linux-amd64 nv-monitor-linux-arm64 nv-monitor v1.14.0"
+    "wentbackward/nv-monitor demo-load-linux-amd64 demo-load-linux-arm64 demo-load v1.14.0"
+    "kryptic-sh/gpur gpur-v{tag}-x86_64-unknown-linux-gnu.tar.gz gpur-v{tag}-aarch64-unknown-linux-gnu.tar.gz gpur v0.13.7"
+    # HTTP Servers
+    "m3ng9i/ran ran_linux_amd64.zip ran_linux_arm64.zip ran v0.1.6"
+    "caddyserver/caddy caddy_{tag}_linux_amd64.tar.gz caddy_{tag}_linux_arm64.tar.gz caddy v2.11.7"
+    "nlink-jp/markdown-viewer mdv-v{tag}-linux-amd64.tar.gz mdv-v{tag}-linux-arm64.tar.gz mdv v1.4.0"
+    # Security Tools
+    "FiloSottile/age age-v{tag}-linux-amd64.tar.gz age-v{tag}-linux-arm64.tar.gz age v1.3.2"
+    "getsops/sops sops-v{tag}.linux.amd64 sops-v{tag}.linux.arm64 sops v3.13.3"
+    "gopasspw/gopass gopass-{tag}-linux-amd64.tar.gz gopass-{tag}-linux-arm64.tar.gz gopass v1.17.4"
+    "anchore/grype grype_{tag}_linux_amd64.tar.gz grype_{tag}_linux_arm64.tar.gz grype v0.120.1"
+    "anchore/syft syft_{tag}_linux_amd64.tar.gz syft_{tag}_linux_arm64.tar.gz syft v1.54.1"
+    "aquasecurity/trivy trivy_{tag}_Linux-64bit.tar.gz trivy_{tag}_Linux-ARM64.tar.gz trivy v0.75.0"
+    "cloudflare/cfssl cfssl-bundle_{tag}_linux_amd64 cfssl-bundle_{tag}_linux_arm64 cfssl-bundle v1.7.1"
+    "cloudflare/cfssl cfssl-certinfo_{tag}_linux_amd64 cfssl-certinfo_{tag}_linux_arm64 cfssl-certinfo v1.7.1"
+    "cloudflare/cfssl cfssl-newkey_{tag}_linux_amd64 cfssl-newkey_{tag}_linux_arm64 cfssl-newkey v1.7.1"
+    "cloudflare/cfssl cfssl-scan_{tag}_linux_amd64 cfssl-scan_{tag}_linux_arm64 cfssl-scan v1.7.1"
+    "cloudflare/cfssl cfssljson_{tag}_linux_amd64 cfssljson_{tag}_linux_arm64 cfssljson v1.7.1"
+    "cloudflare/cfssl cfssl_{tag}_linux_amd64 cfssl_{tag}_linux_arm64 cfssl v1.7.1"
+    "cloudflare/cfssl mkbundle_{tag}_linux_amd64 mkbundle_{tag}_linux_arm64 mkbundle v1.7.1"
+    "cloudflare/cfssl multirootca_{tag}_linux_amd64 multirootca_{tag}_linux_arm64 multirootca v1.7.1"
+    "FiloSottile/mkcert mkcert-v{tag}-linux-amd64 mkcert-v{tag}-linux-arm64 mkcert v1.4.4"
+    "macmod/godap godap-v{tag}-linux-amd64.tar.gz godap-v{tag}-linux-arm64.tar.gz godap v2.12.2"
+    # Development, git and diff tools
+    "Wilfred/difftastic difft-{tag}-x86_64-unknown-linux-gnu.tar.gz difft-{tag}-aarch64-unknown-linux-gnu.tar.gz difft 0.71.0"
+    "jesseduffield/lazygit lazygit_{tag}_linux_x86_64.tar.gz lazygit_{tag}_linux_arm64.tar.gz lazygit v0.66.1"
+    "jesseduffield/lazydocker lazydocker_{tag}_Linux_x86_64.tar.gz lazydocker_{tag}_Linux_arm64.tar.gz lazydocker v0.25.2"
+    "isacikgoz/gitbatch gitbatch_{tag}_linux_amd64.tar.gz gitbatch_{tag}_linux_arm64.tar.gz gitbatch v0.6.1"
+    "hmans/beans beans_Linux_x86_64.tar.gz beans_Linux_arm64.tar.gz beans v0.4.2"
+    "jdx/jactionlint jactionlint_{tag}_linux_amd64.tar.gz jactionlint_{tag}_linux_arm64.tar.gz jactionlint v2.7.0"
+    # JSON/YAML/Data Tools
+    "antonmedv/fx fx_linux_amd64 fx_linux_arm64 fx 40.0.0"
+    "PaulJuliusMartinez/jless jless-v{tag}-x86_64-unknown-linux-gnu.zip jless-v{tag}-arm64-unknown-linux-gnu.zip jless v0.9.0"
+    "jqlang/jq jq-linux-amd64 jq-linux-arm64 jq jq-1.8.2"
+    "mikefarah/yq yq_linux_amd64 yq_linux_amd64 yq v4.54.1"
+    # Container Tools
+    # "containers/podman podman-remote-static-linux_amd64.tar.gz podman-remote-static-linux_arm64.tar.gz podman v5.8.2"
+    "project-zot/zot zb-linux-amd64 zb-linux-arm64 zb v2.1.22"
+    "project-zot/zot zli-linux-amd64 zli-linux-arm64 zli v2.1.22"
+    "project-zot/zot zot-linux-amd64 zot-linux-arm64 zot v2.1.22"
+    "project-zot/zot zxp-linux-amd64 zxp-linux-arm64 zxp v2.1.22"
+    "opencontainers/umoci umoci.linux.amd64 umoci.linux.arm64 umoci v0.6.0"
+    "wagoodman/dive dive_{tag}_linux_amd64.tar.gz dive_{tag}_linux_arm64.tar.gz dive v0.13.1"
+    # Infrastructure as Code
+    "openbao/openbao openbao_{tag}_linux_amd64.deb openbao_{tag}_linux_arm64.deb bao v2.7.1 system"
+    "opentofu/opentofu tofu_{tag}_amd64.deb tofu_{tag}_arm64.deb tofu v1.13.1 system"
+    "terraform-linters/tflint tflint_linux_amd64.zip tflint_linux_arm64.zip tflint v0.64.0"
+    # Gen AI Tools
+    "AlexsJones/llmfit llmfit-v{tag}-x86_64-unknown-linux-gnu.tar.gz llmfit-v{tag}-aarch64-unknown-linux-gnu.tar.gz llmfit v1.1.17"
+    # Kubernetes Tools
+    "k0sproject/k0s k0s-v{tag}-amd64 k0s-v{tag}-arm64 k0s v1.36.4+k0s.1 system"
+    "k0sproject/k0sctl k0sctl-linux-amd64 k0sctl-linux-arm64 k0sctl v0.33.1"
+    "kubernetes-sigs/krew krew-linux_amd64.tar.gz krew-linux_arm64.tar.gz krew v0.5.0"
+    "derailed/k9s k9s_Linux_amd64.tar.gz k9s_Linux_arm64.tar.gz k9s v0.51.0"
+    "ahmetb/kubectx kubectx_v{tag}_linux_x86_64.tar.gz kubectx_v{tag}_linux_arm64.tar.gz kubectx v0.11.0"
+    "ahmetb/kubectx kubens_v{tag}_linux_x86_64.tar.gz kubens_v{tag}_linux_arm64.tar.gz kubens v0.11.0"
+    "kastenhq/kubestr kubestr_{tag}_Linux_amd64.tar.gz kubestr_{tag}_Linux_arm64.tar.gz kubestr v0.4.49"
+  )
 
-    # Check if repos array is empty
-    if [ ${#REPOS[@]} -eq 0 ]; then
-        echo -e "${YELLOW}No repositories configured in REPOS array${NC}"
-        echo -e "${YELLOW}Edit this script and add repositories to download${NC}"
-        echo ""
-        echo "Example usage:"
-        echo "  REPOS=("
-        echo "    \"jqlang/jq jq-linux-amd64 jq-linux-arm64 jq jq-1.8.1\""
-        echo "    \"mikefarah/yq yq_linux_amd64 yq_linux_amd64 yq v4.53.2\""
-        echo "  )"
-        exit 0
-    fi
-
-    echo -e "Downloading binaries from ${GREEN}${#REPOS[@]}${NC} repositories..."
-
-    # Iterate through repositories and download binaries
-    for repo in "${REPOS[@]}"; do
-        # Skip empty lines or comments
-        [[ -z "$repo" || "$repo" =~ ^#.*$ ]] && continue
-        echo "---"
-        # Read the first part (the repository name) from the $repo string
-        repo_name=$(echo "$repo" | awk '{print $1}')
-        binary_name=$(echo "$repo" | awk '{print $4}')
-        version=$(echo "$repo" | awk '{print $5}')
-        latest_version=$(curl -H "Authorization: Bearer $(gh auth token)" -sSfL "https://api.github.com/repos/$repo_name/releases/latest" | grep -i tag_name | cut -d \" -f 4)
-
-        if [[ $latest_version == $version ]]; then
-            if command -v "${binary_name}" &>/dev/null; then
-                echo -e "Latest version of ${GREEN}$binary_name${NC} is already installed.${YELLOW} Skipping...${NC}"
-                create_bash_completion "${binary_name}"
-                continue
-            fi
-            echo -en "Download the latest version ${YELLOW}$version${NC} of $binary_name ? (y/Yes / n/No / b/Break) "
-        else
-            echo -en "Download $binary_name version ${YELLOW}$version${NC} or latest version ${GREEN}$latest_version${NC}? (y/Yes / n/No / l/Latest / b/Break) "
-        fi
-        read -n 1 choice
-        echo ""
-        case "$choice" in
-            y|Y )
-                # Note: do not add quotes around repo variable, we want word splitting to happen
-                download_github_binary $repo
-                ;;
-            n|N )
-                echo -e "${YELLOW}Skipping download of $repo_name...${NC}"
-                create_bash_completion $binary_name
-                ;;
-            l|L )
-                echo -e "${YELLOW} Downloading latest version $latest_version from $repo_name...${NC}"
-                modified_repo="${repo/$version/$latest_version}"
-                download_github_binary $modified_repo
-                ;;
-            b|B )
-                echo -e "${YELLOW}Breaking loop...${NC}"
-                break
-                ;;
-            * )
-                echo -e "${RED}Invalid input. Skipping $repo_name...${NC}"
-                ;;
-        esac
-    done
+  # Check if repos array is empty
+  if [ ${#REPOS[@]} -eq 0 ]; then
+    echo -e "${YELLOW}No repositories configured in REPOS array${NC}"
+    echo -e "${YELLOW}Edit this script and add repositories to download${NC}"
     echo ""
-    echo -e "${GREEN}Completed download all files.${NC}"
+    echo "Example usage:"
+    echo "	REPOS=("
+    echo "		\"jqlang/jq jq-linux-amd64 jq-linux-arm64 jq jq-1.8.1\""
+    echo "		\"mikefarah/yq yq_linux_amd64 yq_linux_amd64 yq v4.53.2\""
+    echo "	)"
+    exit 0
+  fi
+
+  # Iterate through repositories and download binaries
+  for repo in "${REPOS[@]}"; do
+    # Skip empty lines or comments
+    [[ -z "$repo" || "$repo" =~ ^#.*$ ]] && continue
+    echo "---"
+    # Read the first part (the repository name) from the $repo string
+    repo_name=$(echo "$repo" | awk '{print $1}')
+    binary_name=$(echo "$repo" | awk '{print $4}')
+    pinned_version=$(echo "$repo" | awk '{print $5}')
+    latest_version=$(curl -H "Authorization: Bearer $(gh auth token)" -sSfL "https://api.github.com/repos/$repo_name/releases/latest" | grep -i tag_name | cut -d \" -f 4)
+    installed_version=$(get_installed_version "$binary_name")
+
+    if [[ "$installed_version" == "not_installed" ]]; then
+      if [[ "$pinned_version" == "$latest_version" ]]; then
+        echo -en "$binary_name: ${RED}Not Installed${NC}. Download latest version ${YELLOW}$latest_version${NC}? (l/Latest | s/Skip | b/Break): "
+      else
+        echo -en "$binary_name: ${RED}Not Installed${NC}. Download pinned (${YELLOW}$pinned_version${NC}) or latest (${YELLOW}$latest_version${NC}) version? (p/Pinned | l/Latest | s/Skip | b/Break): "
+      fi
+    else
+      if [[ "$installed_version" == "$latest_version" ]]; then
+        echo -e "$binary_name: Latest version is already installed.${YELLOW} Skipping...${NC}"
+        create_bash_completion "${binary_name}"
+        continue
+      else
+        if [[ "$installed_version" == "$pinned_version" ]]; then
+          echo -en "$binary_name: Pinned version ${YELLOW}$pinned_version${NC} is ${GREEN}installed${NC}. Latest version is ${YELLOW}$latest_version${NC}. "
+          echo -en "Download latest version of $binary_name? (l/Latest | s/Skip | b/Break): "
+        else
+          echo -en "$binary_name: Installed version: ${YELLOW}$installed_version${NC}; Pinned version: ${YELLOW}$pinned_version${NC}; Latest version: ${YELLOW}$latest_version${NC}. "
+          echo -en "Download Pinned or Latest version of $binary_name? (p/Pinned | l/Latest | s/Skip | b/Break): "
+        fi
+      fi
+    fi
+
+    read -e choice
+    echo ""
+    case "$choice" in
+      p | P)
+        # Add shellcheck exception for SC2086 to allow word splitting. We want to pass the repo variable as multiple arguments to the function, hence do not quote it.
+        # shellcheck disable=SC2086
+        download_github_binary $repo
+        ;;
+      s | S)
+        echo -e "${YELLOW}Skipping download of $repo_name...${NC}"
+        # shellcheck disable=SC2086
+        create_bash_completion $binary_name
+        ;;
+      l | L)
+        echo -e "${YELLOW} Downloading latest version $latest_version from $repo_name...${NC}"
+        modified_repo="${repo/$pinned_version/$latest_version}"
+        # shellcheck disable=SC2086
+        download_github_binary $modified_repo
+        ;;
+      b | B)
+        echo -e "${YELLOW}Breaking loop...${NC}"
+        break
+        ;;
+      *)
+        echo -e "${RED}Invalid input. Skipping $repo_name...${NC}"
+        ;;
+    esac
+  done
+  echo ""
+  echo -e "${GREEN}Completed download all files.${NC}"
 }
 
 # Run main function
