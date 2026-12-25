@@ -860,6 +860,7 @@ EOF
       # Sudo needs path fix to find Go binary
       make BUILDTAGS="apparmor seccomp systemd" PREFIX=/usr
       sudo env "PATH=$PATH" make PREFIX=/usr install install.completions
+      systemctl --user daemon-reload && systemctl --user enable --now podman.socket
       popd
       unset version
       sudo rm -rf "$tmpdir"
